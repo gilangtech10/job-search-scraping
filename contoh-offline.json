@@ -1,0 +1,43 @@
+[
+  {
+    "source": "Demo",
+    "title": "Data Analyst",
+    "company": "PT Contoh A",
+    "location": "Jakarta",
+    "employment_type": "Penuh waktu",
+    "work_arrangement": "Hybrid",
+    "salary": "Rp 7.000.000 – 9.000.000 / bulan",
+    "salary_min": 7000000,
+    "salary_max": 9000000,
+    "currency": "IDR",
+    "salary_period": "MONTH",
+    "education": "S1",
+    "skills": "SQL, Python, Power BI",
+    "experience": "1–2 tahun",
+    "openings": 2,
+    "description": "Contoh fiktif untuk mencoba aplikasi. Menyusun laporan dan menganalisis tren penjualan."
+  },
+  {
+    "source": "Demo",
+    "title": "Business Analyst",
+    "company": "PT Contoh B",
+    "location": "Bandung",
+    "work_arrangement": "Remote",
+    "skills": "Excel, SQL",
+    "description": "Contoh fiktif untuk mencoba aplikasi. Mendokumentasikan kebutuhan bisnis."
+  },
+  {
+    "source": "Demo",
+    "title": "Junior Data Analyst",
+    "company": "PT Contoh C",
+    "location": "Surabaya",
+    "work_arrangement": "On-site",
+    "salary": "Rp 5.500.000 / bulan",
+    "salary_min": 5500000,
+    "salary_max": 5500000,
+    "currency": "IDR",
+    "salary_period": "MONTH",
+    "skills": "Excel, Tableau",
+    "description": "Contoh fiktif untuk mencoba aplikasi. Memeriksa dan merapikan data operasional."
+  }
+]

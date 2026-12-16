@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Build PyInstaller dan paket rilis (unggah sebagai GitHub Release, bukan ke repo)
+build/
+dist/
+*.zip
+
+# Frontend
+web/node_modules/
+web/dist/
+web/dist-demo/
+
+# Data lokal, log, dan cache runtime
+logs/
+*.sqlite3
+*.db
+.fingerprint_cache.json
+.test-*/
+tmp*/
+
+# Hasil scraping mode terminal (folder tanggal) dan ekspor
+[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
+*.xlsx
+*.csv
+
+# Rahasia
+.env
+.env.*
+*.pem
+*.key
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

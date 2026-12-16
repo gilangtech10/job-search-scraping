@@ -1,6 +1,3 @@
-import csv
-import os
-import json
 import unittest
 from unittest.mock import Mock, patch
 from zipfile import ZipFile
@@ -9,17 +6,6 @@ from cv_match import compare, read_cv
 from scrapers import common
 from tests import scratch_directory
 from workspace_data import Store, job_key
-import scraper
-
-try:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QTimer, Qt
-    from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QPlainTextEdit
-    from desktop import Window
-except ModuleNotFoundError as exc:
-    if exc.name != "PySide6":
-        raise
-    Window = None
 
 
 class StoreTests(unittest.TestCase):
@@ -95,106 +81,3 @@ class StoreTests(unittest.TestCase):
             txt.write_text("", encoding="utf8")
             with self.assertRaises(ValueError):
                 read_cv(txt)
-
-
-@unittest.skipUnless(Window, "GUI tidak terpasang")
-class WorkspaceTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
-
-    def setUp(self):
-        self.w = Window()
-
-    def tearDown(self):
-        self.w.close()
-
-    def test_run_log_history_and_repeat(self):
-        self.w.toggle_sources()
-        self.w.checks["linkedin"].setChecked(True)
-        self.w.keyword.setText("dev")
-        self.w.pages.setValue(2)
-        example = common.new_job("linkedin", title="test")
-        fake = Mock(return_value=[example])
-        with patch.dict(scraper.SCRAPE_FUNCS, {"linkedin": fake}):
-            self.w.start()
-            self.w.navigate(3)
-            self.assertTrue(self.w.pool.waitForDone(2000))
-            self.app.processEvents()
-            self.assertEqual(self.w.history.table.rowCount(), 1)
-            self.w.history.logs.click()
-            self.assertTrue(self.w.activity.rows())
-            self.assertTrue(all(r["run"] == self.w.run_id for r in self.w.activity.rows()))
-            self.w.navigate(3)
-            self.w.keyword.clear()
-            self.w.history.restore.click()
-            self.assertEqual(self.w.keyword.text(), "dev")
-            self.assertEqual(self.w.current_job(), example)
-            self.assertEqual(fake.call_count, 1)
-            self.w.navigate(3)
-            self.w.history.repeat.click()
-            self.assertTrue(self.w.pool.waitForDone(2000))
-            self.app.processEvents()
-            self.assertEqual(fake.call_count, 2)
-            self.assertEqual(fake.call_args.kwargs["pages"], 2)
-
-    def test_saved_jobs_cv_and_tracker(self):
-        self.w.demo()
-        self.w.favorite_btn.click()
-        self.w.navigate(1)
-        self.assertEqual(self.w.table.rowCount(), 1)
-
-        def update():
-            dialog = self.app.activeModalWidget()
-            dialog.findChild(QComboBox).setCurrentText("Tes")
-            dialog.findChild(QPlainTextEdit).setPlainText("private note")
-            dialog.accept()
-
-        QTimer.singleShot(0, update)
-        self.w.track_btn.click()
-        self.w.favorite_btn.click()
-        self.assertEqual(self.w.table.rowCount(), 0)
-        self.w.navigate(2)
-        self.assertEqual(self.w.table.item(0, 5).text(), "Tes")
-        self.w.stage_filter.setCurrentText("Ditolak")
-        self.assertEqual(self.w.table.rowCount(), 0)
-        self.w.stage_filter.setCurrentIndex(0)
-
-        def enter_cv():
-            dialog = self.app.activeModalWidget()
-            dialog.findChild(QPlainTextEdit).setPlainText("Python SQL private cv")
-            dialog.accept()
-
-        QTimer.singleShot(0, enter_cv)
-        self.w.cv_button.click()
-        self.assertEqual(self.w.table.item(0, 4).text(), "67%")
-        with scratch_directory() as tmp:
-            dst = tmp / "track.json"
-            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(dst), "JSON (*.json)")):
-                self.w.export_btn.click()
-            data = json.loads(dst.read_text(encoding="utf8"))[0]
-            self.assertEqual(data["application_stage"], "Tes")
-            self.assertEqual(data["cv_match"], 67)
-            self.assertNotIn("private", str(data))
-            self.w.navigate(4)
-            dst = tmp / "app.csv"
-            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(dst), "")):
-                self.w.activity.export()
-            self.assertNotIn("private", dst.read_text(encoding="utf-8-sig"))
-
-    def test_numeric_sort_and_active_query(self):
-        self.w.demo()
-        self.w.cv = "Excel SQL Power BI Python"
-        self.w.refresh()
-        self.w.table.sortItems(4, Qt.DescendingOrder)
-        self.assertEqual(self.w.table.item(0, 4).text(), "100%")
-        self.w.navigate(4)
-        self.w.activity.source.setCurrentText("Berkas")
-        self.w.activity.refresh()
-        self.assertEqual(self.w.activity.table.rowCount(), 1)
-        with scratch_directory() as tmp:
-            path = tmp / "log.csv"
-            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")):
-                self.w.activity.export()
-            with path.open(encoding="utf-8-sig") as handle:
-                self.assertEqual(len(list(csv.reader(handle))), 2)

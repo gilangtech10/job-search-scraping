@@ -50,7 +50,7 @@ export const useSession = create<SessionState>((set) => ({
   runId: null,
   detailRunId: null,
   options: defaultOptions,
-  // Teks CV hanya disimpan selama tab terbuka, sama seperti versi desktop.
+  // Teks CV hanya disimpan selama tab terbuka, tidak dikirim ke basis data.
   cv: session.get(CV_KEY) ?? "",
   setResults: (jobs, extra = {}) =>
     set({ jobs, known: [], historyId: null, label: "", scope: "all", subset: null, ...extra }),

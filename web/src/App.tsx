@@ -13,12 +13,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { ApiError, getApi, SIGN_IN_REQUIRED, signIn } from "@/lib/api"
 import { ApiContext } from "@/lib/queries"
 import { ResumeDraftContext, useResumeDraft } from "@/lib/use-resume-draft"
-import ApplicationsPage from "@/pages/applications"
-import DashboardPage from "@/pages/dashboard"
-import FavoritesPage from "@/pages/favorites"
-import HistoryPage from "@/pages/history"
-import LogPage from "@/pages/log"
-import ResumePage from "@/pages/resume"
 import SearchPage from "@/pages/search"
 
 function Layout() {
@@ -42,17 +36,32 @@ function Layout() {
 }
 
 // Hash router: berjalan sama baiknya di server lokal, hosting statis, maupun pratinjau.
+// Halaman selain Pencarian dimuat saat pertama dibuka agar bundle awal tetap kecil
+// (mis. recharts hanya diunduh untuk Dashboard).
+const page = (load: () => Promise<{ default: React.ComponentType }>) =>
+  async () => ({ Component: (await load()).default })
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
+      <Spinner />
+      Memuat halaman…
+    </div>
+  )
+}
+
 const router = createHashRouter([
   {
     element: <Layout />,
+    HydrateFallback: PageLoading,
     children: [
       { path: "/", element: <SearchPage /> },
-      { path: "/favorit", element: <FavoritesPage /> },
-      { path: "/lamaran", element: <ApplicationsPage /> },
-      { path: "/dashboard", element: <DashboardPage /> },
-      { path: "/riwayat", element: <HistoryPage /> },
-      { path: "/log", element: <LogPage /> },
-      { path: "/cv", element: <ResumePage /> },
+      { path: "/favorit", lazy: page(() => import("@/pages/favorites")) },
+      { path: "/lamaran", lazy: page(() => import("@/pages/applications")) },
+      { path: "/dashboard", lazy: page(() => import("@/pages/dashboard")) },
+      { path: "/riwayat", lazy: page(() => import("@/pages/history")) },
+      { path: "/log", lazy: page(() => import("@/pages/log")) },
+      { path: "/cv", lazy: page(() => import("@/pages/resume")) },
     ],
   },
 ])

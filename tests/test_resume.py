@@ -1,7 +1,4 @@
-import json
-import os
 import unittest
-from unittest.mock import patch
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
@@ -9,15 +6,6 @@ import resume
 from cv_match import read_cv
 from tests import scratch_directory
 
-try:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication, QFileDialog
-    from desktop import Window
-    import resume_page
-except ModuleNotFoundError as exc:
-    if exc.name != "PySide6":
-        raise
-    Window = None
 
 SAMPLE = {
     "name": "Rina <Lestari> & Co", "headline": "Data Analyst", "email": "rina@email.com",
@@ -59,46 +47,3 @@ class ResumeModelTests(unittest.TestCase):
 
     def test_missing_skills_uses_word_boundaries(self):
         self.assertEqual(resume.missing_skills(SAMPLE, ["SQL", "Docker", "Java", "Python"]), ["Docker", "Java"])
-
-
-@unittest.skipUnless(Window, "GUI tidak terpasang")
-class ResumePageTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
-
-    def setUp(self):
-        self.w = Window()
-
-    def tearDown(self):
-        self.w.close()
-
-    def test_autosave_pdf_and_match(self):
-        page = self.w.resume
-        self.w.navigate(6)
-        page.set_data(SAMPLE)
-        page.fields["name"].setText("Rina Lestari")
-        page.flush()
-        stored = json.loads(self.w.store.preference("resume"))
-        self.assertEqual(stored["name"], "Rina Lestari")
-        page.use_for_match()
-        self.assertIn("Power BI", self.w.cv)
-        self.assertEqual(self.w.cv_button.text(), "CV aktif")
-        with scratch_directory() as tmp:
-            target = tmp / "cv"
-            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(target), "")):
-                page.export("pdf")
-            pdf = target.with_suffix(".pdf")
-            self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
-            self.assertIn("Power BI", " ".join(read_cv(pdf).split()))
-        self.assertGreaterEqual(len(resume_page.page_images(page.data(), 400)), 1)
-
-    def test_entries_move_and_reload(self):
-        page = self.w.resume
-        page.set_data(dict(SAMPLE, experience=[{"role": "Satu"}, {"role": "Dua"}]))
-        first = page.lists["experience"].items[0]
-        page.lists["experience"].shift(first, 1)
-        self.assertEqual([e["role"] for e in page.data()["experience"]], ["Dua", "Satu"])
-        page.flush()
-        again = resume_page.ResumePage(self.w)
-        self.assertEqual([e["role"] for e in again.data()["experience"]], ["Dua", "Satu"])

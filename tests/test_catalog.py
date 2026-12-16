@@ -1,4 +1,3 @@
-import os
 import json
 import sqlite3
 import unittest
@@ -9,17 +8,6 @@ from tests import scratch_directory
 from scrapers import common, jobstreet
 from vacancies import deadline_state
 from workspace_data import Store, job_key
-import scraper
-
-try:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication
-    from desktop import Window
-    from dashboard import metrics
-except ModuleNotFoundError as exc:
-    if exc.name != "PySide6":
-        raise
-    Window = None
 
 
 def listing(jid, **overrides):
@@ -152,71 +140,3 @@ class JobStreetTests(unittest.TestCase):
         self.assertIsNone(jobstreet._get(session, "https://example.org"))
         self.assertGreaterEqual(jobstreet.cooldown(), 299)
         session.get.assert_called_once()
-
-
-@unittest.skipUnless(Window, "GUI tidak terpasang")
-class DashboardTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
-
-    def setUp(self):
-        self.w = Window()
-
-    def tearDown(self):
-        self.w.close()
-
-    def test_dropdown_completion_and_custom_query(self):
-        w = self.w
-        self.assertTrue(w.keywords_box.isEditable())
-        self.assertTrue(w.locations_box.isEditable())
-        self.assertEqual(w.location.text(), "Indonesia")
-        w.keywords_box.completer().setCompletionPrefix("python")
-        self.assertGreater(w.keywords_box.completer().completionCount(), 0)
-        w.locations_box.setCurrentText("Lokasi pilihan")
-        w.keywords_box.setCurrentText("Teknisi lokal pilihan")
-        w.toggle_sources()
-        w.checks["linkedin"].setChecked(True)
-        fake = Mock(return_value=[])
-        with patch.dict(scraper.SCRAPE_FUNCS, {"linkedin": fake}):
-            w.start()
-            self.assertTrue(w.pool.waitForDone(4000))
-            self.app.processEvents()
-        self.assertEqual(fake.call_args.kwargs["keywords"], "Teknisi lokal pilihan")
-        self.assertEqual(fake.call_args.kwargs["location"], "Lokasi pilihan")
-
-    def test_skip_past_results_and_reopen_all(self):
-        w = self.w
-        w.keyword.setText("IT")
-        w.toggle_sources()
-        w.checks["jobstreet"].setChecked(True)
-        with patch.dict(scraper.SCRAPE_FUNCS, {"jobstreet": Mock(return_value=[listing(1), listing(2)])}):
-            for count in (2, 0):
-                w.start()
-                self.assertTrue(w.pool.waitForDone(4000))
-                self.app.processEvents()
-                self.assertEqual(w.table.rowCount(), count)
-            self.assertIn("Tidak ada lowongan baru", w.empty_title.text())
-            for scope in (1, 2):
-                w.scope.setCurrentIndex(scope)
-                self.assertEqual(w.table.rowCount(), 2)
-
-    def test_dashboard_drilldown_and_expiry(self):
-        today = date.today()
-        items = [listing(1, deadline=str(today)), listing(2),
-                 listing(3, deadline=str(today-timedelta(days=1)))]
-        w = self.w
-        w.store.archive({}, "Selesai", items)
-        w.navigate(5)
-        self.assertEqual(metrics(w.dashboard.jobs, today), (3, 1, 1, 1))
-        w.dashboard.deadlines(2)
-        self.assertEqual(w.table.rowCount(), 1)
-        self.assertEqual(w.table.item(0, 12).text(), "Kedaluwarsa")
-        w.reset_filters()
-        self.assertEqual(w.table.rowCount(), 3)
-        w.filters = {"deadline": "today|soon|later|unknown"}
-        w.refresh()
-        self.assertEqual(w.table.rowCount(), 2)
-        w.navigate(5)
-        w.dashboard.portal.setCurrentIndex(w.dashboard.portal.findData("linkedin"))
-        self.assertFalse(w.dashboard.jobs)

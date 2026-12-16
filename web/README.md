@@ -1,21 +1,14 @@
-# React + TypeScript + Vite + shadcn/ui
+# LokerDesk • frontend web
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+Frontend React + TypeScript + Vite + Tailwind + shadcn/ui untuk LokerDesk. Panduan lengkap ada di [README utama](../README.md).
 
-## Adding components
-
-To add components to your app, run the following command:
-
-```bash
-npx shadcn@latest add button
+```powershell
+npm install
+npm run dev        # http://localhost:5173, /api diteruskan ke backend di :8765
+npm run lint       # ESLint
+npm run build      # typecheck + build ke dist/ (disajikan oleh server.py)
 ```
 
-This will place the ui components in the `src/components` directory.
+Tanpa backend, tampilan otomatis memakai mode demo dengan data fiktif (`src/lib/demo-api.ts`). Untuk build yang selalu memakai mode demo (mis. untuk hosting statis), setel `VITE_DEMO=1` saat build, misalnya di PowerShell: `$env:VITE_DEMO=1; npx vite build --outDir dist-demo`.
 
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button"
-```
+Menambah komponen shadcn: `npx shadcn@latest add <nama>` (komponen masuk ke `src/components/ui`).

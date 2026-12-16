@@ -1,7 +1,7 @@
 """Backend web LokerDesk (FastAPI) untuk frontend di folder web/.
 
 Kontrak endpoint mengikuti web/src/lib/api.ts. Semua logika memakai modul yang
-sama dengan CLI dan aplikasi desktop: scraper, enrichment, arsip SQLite,
+sama dengan CLI: scraper, enrichment, arsip SQLite,
 pencocokan CV, ekspor, dan penyusun CV.
 
 Menjalankan:
@@ -72,7 +72,7 @@ MEDIA = {
 
 
 def default_db_path() -> Path:
-    """Basis data yang sama dengan aplikasi desktop, agar arsip dan riwayat dipakai bersama."""
+    """Lokasi tetap di %LOCALAPPDATA%\\LokerDesk agar data versi sebelumnya tetap terbaca."""
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
     return Path(base) / "LokerDesk" / "lokerdesk.sqlite3"
 
@@ -223,7 +223,7 @@ class Backend:
         run.message = f"Mencari di {run.total} portal…"
         run.portals = {name: {"state": "waiting", "count": 0} for name in options.sources}
         self.add_run(run)
-        # Kata kunci dan lokasi bebas tidak dicatat, sama seperti log aplikasi desktop.
+        # Kata kunci dan lokasi bebas tidak dicatat di log aktivitas.
         self.log("Info", "Pencarian", f"Mulai • {', '.join(options.sources)} • {options.pages} halaman", run.id)
         threading.Thread(target=self._search, args=(run, opts), daemon=True,
                          name=f"search-{run.id}").start()
@@ -831,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Backend web LokerDesk")
     parser.add_argument("--host", default="127.0.0.1", help="Alamat server (bawaan 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Port server (bawaan 8765)")
-    parser.add_argument("--db", default="", help="Berkas SQLite (bawaan: sama dengan aplikasi desktop)")
+    parser.add_argument("--db", default="", help="Berkas SQLite (bawaan: %%LOCALAPPDATA%%\\LokerDesk\\lokerdesk.sqlite3)")
     parser.add_argument("--token", default=os.environ.get("LOKERDESK_TOKEN", ""),
                         help="Kode akses; dibuat otomatis di mode jaringan bila kosong")
     parser.add_argument("--allowed-host", action="append", default=[],

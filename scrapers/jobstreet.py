@@ -36,12 +36,17 @@ def cooldown():
     return max(0, math.ceil(_resume_at - time.monotonic()))
 
 
-def _defer(code, seconds):
+def _defer(code, seconds, reason=""):
     global _resume_at, _last_status
     _resume_at = time.monotonic() + seconds
     _last_status = code
-    reason = "akses ditolak" if code == 403 else "permintaan dibatasi"
+    reason = reason or ("akses ditolak" if code == 403 else "permintaan dibatasi")
     report_issue(f"HTTP {code} • {reason}. Coba lagi setelah {math.ceil(seconds)} detik.")
+
+
+def _challenged(resp) -> bool:
+    """Cloudflare meminta verifikasi browser; percobaan ulang otomatis tidak akan lolos."""
+    return str(resp.headers.get("cf-mitigated", "")).lower() == "challenge"
 
 
 def retry_delay(response, attempt):
@@ -70,6 +75,12 @@ def _get(session, url, params=None, pacer=None):
                 requested = retry_after(resp) or 0
                 if resp.status_code == 429 and pacer:
                     pacer.penalize()
+                if _challenged(resp):
+                    # Jangan menunggu lalu mengulang: tantangan tidak bisa dilewati tanpa
+                    # peramban, dan jeda 30 detik hanya menahan selesainya pencarian.
+                    _defer(resp.status_code, max(requested, 120),
+                           "JobStreet meminta verifikasi peramban (Cloudflare)")
+                    return None
                 if resp.status_code == 403 or attempt > 1 or requested > 60:
                     _defer(resp.status_code, max(requested, 120))
                     return None

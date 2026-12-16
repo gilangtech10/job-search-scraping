@@ -134,6 +134,20 @@ class JobStreetTests(unittest.TestCase):
         wait.assert_any_call(20)
         self.assertIn("429", issues[0])
 
+    def test_cloudflare_challenge_stops_without_retry(self):
+        session = Mock()
+        html = '<article data-job-id="7"><a data-automation="jobTitle" href="/job/7">IT</a></article>'
+        challenge = Mock(status_code=429, headers={"cf-mitigated": "challenge"})
+        session.get.side_effect = [Mock(status_code=200, text=html), challenge]
+        with patch.object(jobstreet, "_session", return_value=session), \
+                patch.object(jobstreet, "pause") as wait, common.portal_context() as issues:
+            jobs = jobstreet.scrape("test", pages=3, delay=0)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(session.get.call_count, 2)
+        self.assertNotIn(30.0, [c.args[0] for c in wait.call_args_list if c.args])
+        self.assertIn("verifikasi peramban", issues[0])
+        self.assertGreaterEqual(jobstreet.cooldown(), 119)
+
     def test_long_retry_after_not_shortened(self):
         session = Mock()
         session.get.return_value = Mock(status_code=429, headers={"Retry-After": "300"})

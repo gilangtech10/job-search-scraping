@@ -52,14 +52,14 @@ Untuk mencoba tanpa internet, klik **Coba data contoh** di halaman Pencarian. Lo
 | Glints | Indonesia | GraphQL gateway internal. Tanpa login dibatasi 50 lowongan per kata kunci |
 | Kalibrr | Indonesia | API internal job board, gaji rupiah, kuota, WFH/hybrid |
 
-Arahkan kursor ke status portal **Gagal**, **Parsial**, **Ditolak**, atau **Dibatasi** untuk melihat penyebabnya. Bila halaman portal tidak memuat daftar yang dikenali, statusnya **Gagal** dengan penyebab "struktur halaman kemungkinan berubah", bukan nol hasil. Gunakan akses sesuai ketentuan tiap situs.
+Arahkan kursor ke kartu portal berstatus **Gagal** atau **parsial** untuk melihat penyebabnya. Bila halaman portal tidak memuat daftar yang dikenali, statusnya **Gagal** dengan penyebab "struktur halaman kemungkinan berubah", bukan nol hasil. Gunakan akses sesuai ketentuan tiap situs.
 
 ## Performa dan keamanan request
 
 - Paling banyak 3 portal berbeda dicari bersamaan. Request ke portal yang sama tetap berurutan, dengan jeda 3 detik.
 - HTTP 429 dan galat server sementara dicoba ulang hingga 5 kali dengan jeda yang makin panjang. HTTP 404 tidak dicoba ulang.
 - Jeda menyesuaikan per portal: setiap HTTP 429 menaikkan jeda portal itu (maksimal 45 detik), lalu jeda turun perlahan setelah portal kembali normal.
-- JobStreet langsung berhenti saat menerima HTTP 403. Untuk 429, aplikasi mencoba ulang sekali setelah 30 detik atau sesuai `Retry-After`. Penolakan berulang menjeda JobStreet minimal 120 detik.
+- JobStreet langsung berhenti saat menerima HTTP 403, atau saat Cloudflare meminta verifikasi peramban (`cf-mitigated: challenge`, biasanya muncul di halaman ke-3 bila halaman diminta beruntun). Hasil halaman sebelumnya tetap disimpan dan status portal menjadi parsial. Untuk 429 biasa, aplikasi mencoba ulang sekali setelah 30 detik atau sesuai `Retry-After`. Setiap penolakan menjeda JobStreet minimal 120 detik. Untuk JobStreet, 1–2 halaman per pencarian paling andal.
 
 ## Akses dari perangkat lain
 

@@ -76,11 +76,6 @@ class RetryPolicyTests(unittest.TestCase):
 
         self.assertEqual(pacer._successes, 1)
 
-    def test_human_delay_rejects_unsafe_values(self):
-        for value in (-1, math.nan, math.inf):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                common.human_delay(value)
-
 
 class PacerTests(unittest.TestCase):
     def test_rejects_unsafe_values(self):

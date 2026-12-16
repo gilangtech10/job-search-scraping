@@ -79,10 +79,6 @@ def deadline_state(job, today):
     return "soon" if days < 7 else "later"
 
 
-DEADLINES = {"unknown": "Tanpa tanggal", "expired": "Kedaluwarsa", "today": "Hari ini",
-             "soon": "1–6 hari lagi", "later": "≥ 7 hari lagi"}
-
-
 class Catalog:
     """Satu baris per iklan, terpisah dari batas jumlah riwayat pencarian."""
     def __init__(self, db):

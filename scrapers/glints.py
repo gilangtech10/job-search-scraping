@@ -33,7 +33,6 @@ API_URL = "https://glints.com/api/v2/graphql"
 WARMUP_URL = "https://glints.com/id/lowongan-kerja"
 PAGE_SIZE = 30      # perkiraan hasil per "halaman" pada opsi pengguna
 MAX_PAGE_SIZE = 50  # pageSize terbesar yang diterima API
-ANON_MAX = MAX_PAGE_SIZE
 # Diset setelah server menolak halaman lanjutan, agar pencarian berikutnya dalam
 # proses yang sama tidak mengirim permintaan yang pasti ditolak.
 _paging_denied = False

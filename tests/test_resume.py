@@ -21,17 +21,14 @@ class ResumeModelTests(unittest.TestCase):
         data = resume.normalize({"name": 5, "lang": "xx", "template": "?", "experience": ["bad", {"role": "R"}]})
         self.assertEqual(data["name"], "5")
         self.assertEqual((data["lang"], data["template"]), ("id", "ats"))
-        self.assertEqual(data["experience"], [dict(resume.blank_entry("experience"), role="R")])
+        self.assertEqual(data["experience"], [dict({key: "" for key in resume.ENTRY_LISTS["experience"]}, role="R")])
         self.assertTrue(resume.is_empty(resume.blank()))
 
-    def test_text_html_and_present_label(self):
+    def test_text_and_present_label(self):
         text = resume.to_text(SAMPLE)
         self.assertIn("Jan 2023 – Sekarang", text)
         self.assertIn("- Otomasi laporan", text)
         self.assertIn("SQL, Power BI, Python", text)
-        html = resume.to_html(SAMPLE)
-        self.assertIn("Rina &lt;Lestari&gt; &amp; Co", html)
-        self.assertNotIn("<Lestari>", html)
         self.assertIn("Present", resume.to_text(dict(SAMPLE, lang="en")))
 
     def test_docx_is_valid_and_readable(self):

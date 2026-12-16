@@ -87,10 +87,6 @@ def bind(**fields):
         _context.reset(token)
 
 
-def context() -> dict:
-    return dict(_context.get())
-
-
 def _path() -> Path:
     return LOG_DIR / f"debug-{datetime.now():%Y%m%d}.jsonl"
 

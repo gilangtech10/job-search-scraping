@@ -43,15 +43,6 @@ class Store:
     def close(self):
         self.db.close()
 
-    def table_layout(self):
-        row = self.db.execute("SELECT value FROM preferences WHERE name='table'").fetchone()
-        return json.loads(row["value"]) if row else {}
-
-    def save_layout(self, compact, columns):
-        with self.db:
-            self.db.execute("INSERT OR REPLACE INTO preferences(name, value) VALUES('table',?)",
-                            (json.dumps({"compact": compact, "columns": sorted(columns), "deadline_column": True}),))
-
     def preference(self, name, default=""):
         row = self.db.execute("SELECT value FROM preferences WHERE name=?", (name,)).fetchone()
         return row["value"] if row else default
@@ -70,13 +61,6 @@ class Store:
             """, (key, json.dumps(job, ensure_ascii=False), favorite, stage, note,
                   now(), favorite, stage, note))
             self.db.execute("DELETE FROM jobs WHERE id=? AND favorite=0 AND stage=''", (key,))
-
-    def add_favorites(self, jobs):
-        with self.db:
-            self.db.executemany("""
-                INSERT INTO jobs(id,job,favorite,updated) VALUES (?,?,1,?)
-                ON CONFLICT(id) DO UPDATE SET favorite=1,updated=excluded.updated
-            """, [(job_key(j), json.dumps(j, ensure_ascii=False), now()) for j in jobs])
 
     def library(self):
         return {r["id"]: dict(r) for r in self.db.execute("SELECT * FROM jobs ORDER BY updated DESC, rowid DESC")}

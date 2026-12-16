@@ -165,14 +165,6 @@ def make_session(extra_headers: dict | None = None) -> requests.Session:
     return session
 
 
-def human_delay(base: float) -> None:
-    if not isinstance(base, (int, float)) or not (0 <= base < float("inf")):
-        raise ValueError("delay harus berupa angka non-negatif yang finite")
-    if base == 0:
-        return
-    time.sleep(base * random.uniform(0.5, 1.5))
-
-
 class Pacer:
     """Jeda antar-request dalam satu portal yang menyesuaikan diri.
 
@@ -412,19 +404,3 @@ def new_job(source: str, **kwargs) -> dict:
         if key in job and value is not None:
             job[key] = str(value).strip() if isinstance(value, str) else value
     return job
-
-
-def matches_keywords(job: dict, keywords: str,
-                     mode: str = "any") -> bool:
-    """Filter kata kunci untuk API tanpa pencarian server-side.
-    mode 'any': cukup satu kata cocok di judul/perusahaan/lokasi/tag.
-    mode 'all': semua kata harus ada."""
-    if not keywords:
-        return True
-    hay = " ".join([
-        job.get("title", ""), job.get("company", ""),
-        job.get("location", ""), job.get("tags", ""),
-    ]).lower()
-    words = [w.lower() for w in keywords.split()]
-    return any(w in hay for w in words) if mode == "any" else \
-        all(w in hay for w in words)

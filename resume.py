@@ -1,6 +1,5 @@
 """Penyusun CV: model data, tampilan HTML, teks polos, PDF, dan DOCX tanpa layanan eksternal."""
 import re
-from html import escape
 from xml.sax.saxutils import escape as xml_escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -28,10 +27,6 @@ def blank():
     data = {key: "" for key in TEXT_FIELDS}
     data.update(lang="id", template="ats", experience=[], education=[], projects=[])
     return data
-
-
-def blank_entry(kind):
-    return {key: "" for key in ENTRY_LISTS[kind]}
 
 
 def normalize(data):
@@ -79,68 +74,6 @@ def filled(data, kind):
     return [e for e in data[kind] if any(v.strip() for v in e.values())]
 
 
-def to_html(data, template=None):
-    """HTML yang dipahami QTextDocument, dipakai untuk pratinjau dan PDF."""
-    data = normalize(data)
-    template = template or data["template"]
-    words = HEADINGS[data["lang"]]
-    modern = template == "modern"
-    ink, soft, rule = "#111827", "#4b5563", "#d1d5db"
-    accent = ACCENT if modern else ink
-    out = [f'<div style="font-family:\'Segoe UI\', Arial; color:{ink}; font-size:10pt;">']
-    name = escape(data["name"].strip() or ("Nama Lengkap" if data["lang"] == "id" else "Full Name"))
-    out.append(f'<p style="font-size:21pt; font-weight:700; color:{accent}; margin:0;">{name}</p>')
-    if data["headline"].strip():
-        out.append(f'<p style="font-size:11.5pt; color:{soft}; margin:2px 0 0 0;">{escape(data["headline"])}</p>')
-    contacts = contact_parts(data)
-    if contacts:
-        out.append(f'<p style="font-size:9.5pt; color:{soft}; margin:6px 0 0 0;">'
-                   + "  |  ".join(escape(c) for c in contacts) + "</p>")
-
-    def heading(key):
-        title = words[key].upper() if not modern else words[key]
-        out.append(f'<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;">'
-                   f'<tr><td style="border-bottom:1px solid {accent if modern else rule}; padding-bottom:3px;">'
-                   f'<span style="font-size:{"11.5" if modern else "10.5"}pt; font-weight:700; color:{accent}; '
-                   f'letter-spacing:0.6px;">{escape(title)}</span></td></tr></table>')
-
-    def bullets(text):
-        parts = lines(text)
-        if len(parts) == 1:
-            out.append(f'<p style="margin:3px 0 0 0;">{escape(parts[0])}</p>')
-        elif parts:
-            out.append('<ul style="margin:2px 0 0 0; -qt-list-indent:1;">'
-                       + "".join(f'<li style="margin:1px 0;">{escape(p)}</li>' for p in parts) + "</ul>")
-
-    if data["summary"].strip():
-        heading("summary")
-        out.append(f'<p style="margin:5px 0 0 0;">{escape(data["summary"].strip()).replace(chr(10), "<br>")}</p>')
-    for kind in ("experience", "projects", "education"):
-        entries = filled(data, kind)
-        if not entries:
-            continue
-        heading(kind)
-        for entry in entries:
-            title = entry.get("role") or entry.get("degree") or ""
-            org = entry.get("org") or entry.get("school") or ""
-            sub = "  ·  ".join(escape(x.strip()) for x in (org, entry.get("place", "")) if x.strip())
-            out.append('<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;"><tr>'
-                       f'<td><span style="font-weight:700;">{escape(title.strip())}</span>'
-                       + (f'<br><span style="color:{soft};">{sub}</span>' if sub else "") + "</td>"
-                       f'<td align="right" valign="top" style="color:{soft}; white-space:nowrap;">'
-                       f'{escape(period(entry, data["lang"]))}</td></tr></table>')
-            bullets(entry.get("details", ""))
-    if items(data["skills"]):
-        heading("skills")
-        out.append(f'<p style="margin:5px 0 0 0;">{" · ".join(escape(s) for s in items(data["skills"]))}</p>')
-    for key in ("certifications", "languages"):
-        if lines(data[key]):
-            heading(key)
-            bullets(data[key])
-    out.append("</div>")
-    return "".join(out)
-
-
 def to_text(data):
     """Teks polos untuk pencocokan CV dan salinan cepat."""
     data = normalize(data)
@@ -165,8 +98,7 @@ def to_text(data):
     return "\n".join(p for p in parts if p is not None).strip()
 
 
-PAGE_MM, MARGIN_MM = (210, 297), (16, 14)
-LAYOUT_DPI = 96
+MARGIN_MM = (16, 14)
 _FONT = {}
 
 

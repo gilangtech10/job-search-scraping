@@ -1,8 +1,8 @@
 """Penyaringan lokasi sisi klien untuk portal yang tidak menerima parameter lokasi.
 
-LinkedIn dan Indeed menyaring lokasi di server. Portal lain (JobStreet, Loker.id,
-Dealls, Glints, Kalibrr) mengembalikan lowongan seluruh Indonesia, sehingga hasil
-disaring di sini dengan mencocokkan teks lokasi, termasuk alias (DKI Jakarta,
+LinkedIn dan Indeed menyaring lokasi di server. JobStreet menerima lokasi tetapi ikut
+menyertakan area sekitar. Portal lain (Loker.id, Dealls, Glints, Kalibrr) mengembalikan
+lowongan seluruh Indonesia. Hasil portal selain LinkedIn dan Indeed disaring di sini dengan mencocokkan teks lokasi, termasuk alias (DKI Jakarta,
 South Jakarta, Jogja) dan provinsi dari kota-kota umum.
 """
 import re

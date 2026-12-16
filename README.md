@@ -34,7 +34,7 @@ Untuk mencoba tanpa internet, klik **Coba data contoh** di halaman Pencarian. Lo
 
 **Ctrl+K** membuka menu perintah.
 
-- **Pilihan pencarian:** tersedia 169 kata kunci IT dan 115 lokasi, atau ketik teks sendiri. LinkedIn dan Indeed menyaring lokasi di server. Portal lain disaring dari teks lokasi, termasuk alias seperti DKI Jakarta atau Jogja. Lowongan remote dan tanpa lokasi tetap tampil.
+- **Pilihan pencarian:** tersedia 169 kata kunci IT dan 115 lokasi, atau ketik teks sendiri. LinkedIn dan Indeed menyaring lokasi di server. JobStreet juga menerima lokasi, tetapi ikut menyertakan area sekitar. Bila lokasinya tidak dikenali JobStreet, aplikasi mencari di seluruh Indonesia. Hasil JobStreet dan portal lain disaring ulang dari teks lokasi, termasuk alias seperti DKI Jakarta atau Jogja. Lowongan remote dan tanpa lokasi tetap tampil.
 - **Ambil detail:** dijalankan setelah pencarian, untuk baris yang dipilih. Permintaan dikirim berurutan dengan jeda per portal. **Hentikan** membatalkan sisa antrean, dan hasil yang sudah selesai tetap tersimpan.
 - **Cocokkan CV:** unggah PDF berteks, DOCX, TXT, atau tempel teks CV (maksimal 10 MB). Skor adalah persentase istilah keahlian lowongan yang ada di CV, termasuk sinonim (JS = JavaScript, k8s = Kubernetes) dan keahlian spesifik yang memenuhi istilah umum (PostgreSQL untuk SQL). Skor ini tidak mengukur peluang diterima. Teks CV hanya disimpan selama tab terbuka.
 - **Ekspor dan impor:** ekspor ke Excel, CSV, atau JSON, bisa menyertakan tahap lamaran dan skor CV. Catatan pribadi tidak ikut diekspor. **Buka JSON** memuat ulang hasil ekspor tanpa internet.
@@ -45,7 +45,7 @@ Untuk mencoba tanpa internet, klik **Coba data contoh** di halaman Pencarian. Lo
 | Sumber | Cakupan | Catatan |
 |--------|---------|---------|
 | LinkedIn | Global | Endpoint guest, filter lokasi dan waktu posting |
-| JobStreet | Indonesia | Daftar dan detail, gaji rupiah bila tersedia, jeda saat dibatasi |
+| JobStreet | Indonesia | Daftar dan detail, filter lokasi di server, gaji rupiah bila tersedia, jeda saat dibatasi |
 | Loker.id | Indonesia | Lowongan lokal, berbagai kategori |
 | Indeed | Global | Filter lokasi, gaji rupiah bila tersedia |
 | Dealls | Indonesia (fresh grad) | API backend, gaji, jumlah pelamar, dan skills |

@@ -148,6 +148,35 @@ class JobStreetTests(unittest.TestCase):
         self.assertIn("verifikasi peramban", issues[0])
         self.assertGreaterEqual(jobstreet.cooldown(), 119)
 
+    def test_location_sent_to_jobstreet(self):
+        self.assertEqual(jobstreet._where("South Jakarta"), "Jakarta-Selatan")
+        self.assertEqual(jobstreet._where("Kota Tangerang, Banten"), "Tangerang")
+        self.assertEqual(jobstreet._where("Jogja"), "Yogyakarta")
+        for generic in ("Indonesia", "", "Remote"):
+            self.assertEqual(jobstreet._where(generic), "")
+        html = '<script>{"whereId":2030500}</script><article data-job-id="7"><a data-automation="jobTitle" href="/job/7">IT</a></article>'
+        session = Mock()
+        session.get.return_value = Mock(status_code=200, text=html)
+        with patch.object(jobstreet, "_session", return_value=session), patch.object(jobstreet, "pause"), \
+                common.portal_context():
+            jobs = jobstreet.scrape("IT Support", location="Jakarta", pages=1, delay=0)
+        self.assertEqual(len(jobs), 1)
+        self.assertTrue(session.get.call_args.args[0].endswith("/id/it-support-jobs/in-Jakarta"))
+
+    def test_unknown_location_falls_back_to_nationwide(self):
+        empty = Mock(status_code=200, text="<p>Tidak ada hasil pencarian yang sesuai</p>")
+        html = '<article data-job-id="7"><a data-automation="jobTitle" href="/job/7">IT</a></article>'
+        session = Mock()
+        session.get.side_effect = [empty, Mock(status_code=200, text=html)]
+        with patch.object(jobstreet, "_session", return_value=session), patch.object(jobstreet, "pause"), \
+                common.portal_context() as issues:
+            jobs = jobstreet.scrape("IT Support", location="Xyzqwe", pages=1, delay=0)
+        self.assertEqual(len(jobs), 1)
+        urls = [c.args[0] for c in session.get.call_args_list]
+        self.assertTrue(urls[0].endswith("/in-Xyzqwe"))
+        self.assertTrue(urls[1].endswith("/id/it-support-jobs"))
+        self.assertEqual(issues, [])
+
     def test_long_retry_after_not_shortened(self):
         session = Mock()
         session.get.return_value = Mock(status_code=429, headers={"Retry-After": "300"})

@@ -7,6 +7,7 @@ import re
 
 from bs4 import BeautifulSoup
 from .details import job_posting, merge_detail
+from .location import REMOTE, query_term
 from .common import (
     MAX_RETRIES,
     pause,
@@ -124,6 +125,33 @@ def _slug(keywords: str) -> str:
     return slug or "semua-pekerjaan"
 
 
+def _where(location: str) -> str:
+    """Segmen lokasi JobStreet (mis. "Jakarta-Selatan"); "" berarti seluruh Indonesia.
+
+    Lokasi dinormalisasi dulu memakai alias filter lokasi (South Jakarta → jakarta
+    selatan, Jogja → yogyakarta) agar dikenali JobStreet.
+    """
+    term = query_term(location)
+    if not term or term in REMOTE:
+        return ""
+    return "-".join(word.capitalize() for word in term.split())
+
+
+def _search_url(slug: str, where: str) -> str:
+    url = SEARCH_URL.format(slug=slug)
+    return f"{url}/in-{where}" if where else url
+
+
+def _cards(soup):
+    cards = soup.select('article[data-automation="normalJob"], article[data-job-id]')
+    return cards or [a for a in soup.select('article') if a.select_one('[data-automation="jobTitle"]')]
+
+
+def _unknown_location(resp, cards) -> bool:
+    """Lokasi yang dikenali JobStreet memuat whereId; yang tidak dikenali memberi 0 hasil."""
+    return not cards and '"whereId"' not in (resp.text or "")
+
+
 def _parse_card(card) -> dict | None:
     title_el = card.select_one('[data-automation="jobTitle"]')
     if not title_el:
@@ -179,22 +207,33 @@ def scrape(keywords: str = "", location: str = "", pages: int = 1,
     with closing(_session()) as session:
         pacer = Pacer(max(delay, 7.5) if delay else 0)
         slug = _slug(keywords)
+        # Lokasi dikirim ke JobStreet agar setiap halaman berisi lowongan yang relevan
+        # (lebih sedikit permintaan terbuang). Hasil tetap disaring ulang di klien
+        # karena JobStreet ikut menyertakan area sekitar.
+        where = _where(location)
         jobs: list[dict] = []
         seen: set[str] = set()
         total_estimate = max(pages * 30, 30)
         done = 0
 
         for page in range(1, pages + 1):
-            resp = _get(session, SEARCH_URL.format(slug=slug), params={"page": page},
+            resp = _get(session, _search_url(slug, where), params={"page": page},
                         pacer=pacer)
             if not resp:
                 break
             soup = BeautifulSoup(resp.text, "lxml")
+            cards = _cards(soup)
+            if page == 1 and where and _unknown_location(resp, cards):
+                log_event("Info", f"Lokasi {where.replace('-', ' ')} tidak dikenali JobStreet • "
+                                  "mencari di seluruh Indonesia lalu menyaring hasilnya")
+                where = ""
+                pacer.wait()
+                resp = _get(session, _search_url(slug, where), params={"page": page}, pacer=pacer)
+                if not resp:
+                    break
+                soup = BeautifulSoup(resp.text, "lxml")
+                cards = _cards(soup)
             got_any = False
-
-            cards = soup.select('article[data-automation="normalJob"], article[data-job-id]')
-            if not cards:
-                cards = [a for a in soup.select('article') if a.select_one('[data-automation="jobTitle"]')]
             parsed = 0
             for card in cards:
                 job = _parse_card(card)

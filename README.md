@@ -1,142 +1,161 @@
-# LokerDesk • Pencarian lowongan kerja (web)
+# LokerDesk: job search across seven portals
 
-LokerDesk mencari lowongan dari tujuh portal sekaligus, menyimpan arsip lokal, mencocokkan lowongan dengan CV, dan membantu menyusun CV ramah ATS. Aplikasi ini terdiri dari backend **FastAPI** (`server.py`) dan frontend **React** (`web/`). Keduanya berjalan di komputer Anda sendiri.
+**English** · [Bahasa Indonesia](README.id.md)
 
-## Mulai cepat
+![LokerDesk](.github/assets/banner.webp)
 
-Kebutuhan: **Python 3.10+** dan **Node.js 20.19+ atau 22.12+**.
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/FastAPI-backend-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React + TypeScript">
+  <img src="https://img.shields.io/badge/SQLite-local_archive-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
+</p>
 
-Klik dua kali **`MULAI WEB.bat`**. Skrip ini memasang dependensi Python yang belum ada, membuild tampilan web bila `web/dist` belum tersedia, lalu membuka `http://127.0.0.1:8765/`.
+LokerDesk searches seven job portals at once (LinkedIn, JobStreet, Loker.id, Indeed, Dealls, Glints and Kalibrr), keeps a local archive of every unique vacancy, matches vacancies against your CV and helps you write an ATS-friendly CV. It is a **FastAPI** backend (`server.py`) with a **React** frontend (`web/`), and both run on your own computer. The interface is in Indonesian.
 
-Cara manual:
+| Search | Dashboard |
+| --- | --- |
+| ![One search across seven portals](.github/assets/search.webp) | ![Archive dashboard](.github/assets/dashboard.webp) |
+| **Applications** | **CV builder** |
+| ![Kanban board of applications](.github/assets/applications.webp) | ![ATS-friendly CV with A4 preview](.github/assets/cv.webp) |
+
+<sub>Screenshots use the built-in demo data. Every vacancy, company and person in them is fictional.</sub>
+
+## Quick start
+
+Requirements: **Python 3.10+** and **Node.js 20.19+ or 22.12+**.
+
+On Windows, double-click **`MULAI WEB.bat`**. It installs missing Python packages, builds the web interface if `web/dist` is missing and opens `http://127.0.0.1:8765/`.
+
+Manually:
 
 ```powershell
 python -m pip install -r requirements-web.txt
 cd web; npm install; npm run build; cd ..
-python server.py            # membuka http://127.0.0.1:8765/
+python server.py            # opens http://127.0.0.1:8765/
 ```
 
-Opsi server: `--port`, `--db` (bawaan `%LOCALAPPDATA%\LokerDesk\lokerdesk.sqlite3`), `--no-browser`, `--debug`.
+Server options: `--port`, `--db` (default `%LOCALAPPDATA%\LokerDesk\lokerdesk.sqlite3`), `--no-browser`, `--debug`.
 
-Untuk mencoba tanpa internet, klik **Coba data contoh** di halaman Pencarian. Lowongan di dalamnya fiktif. Jika frontend dibuka tanpa backend (misalnya hosting statis), tampilan otomatis memakai mode demo dengan data fiktif.
+To try it offline, click **Coba data contoh** (try sample data) on the search page. When the frontend is served without the backend (static hosting, for example), it switches to a demo mode with fictional data.
 
-## Fitur
+## Features
 
-| Halaman | Pintasan | Isi |
+| Page | Shortcut | What it does |
 |---|---|---|
-| **Pencarian** | Alt+1 | Cari dari beberapa portal sekaligus. Tampilan **Baru** menyembunyikan iklan yang pernah ditemukan, **Semua** menampilkan hasil sesi ini, dan **Arsip** memuat lowongan unik lintas sesi. |
-| **Favorit** | Alt+2 | Lowongan yang ditandai untuk ditinjau lagi. |
-| **Lamaran** | Alt+3 | Pelacakan tahap lamaran beserta catatan pribadi. Aplikasi tidak mengirim lamaran. |
-| **Dashboard** | Alt+4 | Ringkasan arsip: tenggat, perusahaan, keahlian, portal, dan sebaran gaji. Klik angka atau batang grafik untuk melihat rinciannya. |
-| **Riwayat** | Alt+5 | 30 pencarian terakhir. Bisa dibuka ulang tanpa internet. |
-| **Log aktivitas** | Alt+6 | 10.000 kejadian terakhir, bisa disaring dan diekspor ke CSV. Tidak memuat URL, isi CV, atau catatan. |
-| **Buat CV** | Alt+7 | Formulir CV dengan pratinjau A4, templat ATS klasik atau Modern, ekspor PDF dan DOCX. |
+| **Search** | Alt+1 | Searches several portals at once. **New** hides ads seen before, **All** shows this session, **Archive** holds unique vacancies across sessions. |
+| **Favourites** | Alt+2 | Vacancies marked to review later. |
+| **Applications** | Alt+3 | Tracks each application's stage with private notes, as a board or a table. The app never sends applications. |
+| **Dashboard** | Alt+4 | Archive overview: deadlines, companies, skills, portals and salary spread. Click a number or bar to see the vacancies behind it. |
+| **History** | Alt+5 | The last 30 searches, reopenable offline. |
+| **Activity log** | Alt+6 | The last 10,000 events, filterable and exportable to CSV. Never stores URLs, CV text or notes. |
+| **CV builder** | Alt+7 | CV form with a live A4 preview, classic ATS or Modern template, PDF and DOCX export. |
 
-**Ctrl+K** membuka menu perintah.
+**Ctrl+K** opens the command menu.
 
-- **Pilihan pencarian:** tersedia 169 kata kunci IT dan 115 lokasi, atau ketik teks sendiri. LinkedIn dan Indeed menyaring lokasi di server. JobStreet juga menerima lokasi, tetapi ikut menyertakan area sekitar. Bila lokasinya tidak dikenali JobStreet, aplikasi mencari di seluruh Indonesia. Hasil JobStreet dan portal lain disaring ulang dari teks lokasi, termasuk alias seperti DKI Jakarta atau Jogja. Lowongan remote dan tanpa lokasi tetap tampil.
-- **Ambil detail:** dijalankan setelah pencarian, untuk baris yang dipilih. Permintaan dikirim berurutan dengan jeda per portal. **Hentikan** membatalkan sisa antrean, dan hasil yang sudah selesai tetap tersimpan.
-- **Cocokkan CV:** unggah PDF berteks, DOCX, TXT, atau tempel teks CV (maksimal 10 MB). Skor adalah persentase istilah keahlian lowongan yang ada di CV, termasuk sinonim (JS = JavaScript, k8s = Kubernetes) dan keahlian spesifik yang memenuhi istilah umum (PostgreSQL untuk SQL). Skor ini tidak mengukur peluang diterima. Teks CV hanya disimpan selama tab terbuka.
-- **Ekspor dan impor:** ekspor ke Excel, CSV, atau JSON, bisa menyertakan tahap lamaran dan skor CV. Catatan pribadi tidak ikut diekspor. **Buka JSON** memuat ulang hasil ekspor tanpa internet.
-- **Identitas iklan:** dihitung dari portal dan ID iklan. Bila ID tidak ada, aplikasi memakai URL tanpa parameter pelacakan, atau gabungan posisi, perusahaan, dan lokasi. Iklan antarportal hanya digabung bila ketiga informasi itu lengkap dan sama, serta gajinya tidak bertentangan.
+- **Search options.** 169 IT job titles and 115 locations to pick from, or free text. Location filtering runs on the portal's server where it is supported (LinkedIn, Indeed, JobStreet), and every result is filtered again on the client, including aliases such as DKI Jakarta or Jogja. Remote vacancies and ones without a location stay visible.
+- **Fetch details** for the selected rows after a search. Requests go out one at a time with a per-portal delay. **Stop** cancels the rest of the queue and keeps what finished.
+- **CV matching.** Upload a text PDF, DOCX or TXT, or paste your CV (up to 10 MB). The score is the share of the vacancy's skill terms found in the CV, with synonyms (JS = JavaScript, k8s = Kubernetes) and specific skills counting for general ones (PostgreSQL for SQL). It does not predict your chances. CV text is kept only while the tab is open.
+- **Export and import** to Excel, CSV or JSON, optionally with application stages and CV scores. Private notes are never exported. **Buka JSON** reloads an export offline.
+- **De-duplication.** An ad's identity comes from its portal and ad ID, or else its URL without tracking parameters, or else title, company and location. Ads from different portals are merged only when all three match and their salaries do not conflict.
 
-## Sumber data
+## Data sources
 
-| Sumber | Cakupan | Catatan |
+| Source | Coverage | Notes |
 |--------|---------|---------|
-| LinkedIn | Global | Endpoint guest, filter lokasi dan waktu posting |
-| JobStreet | Indonesia | Daftar dan detail, filter lokasi di server, gaji rupiah bila tersedia, jeda saat dibatasi |
-| Loker.id | Indonesia | Lowongan lokal, berbagai kategori |
-| Indeed | Global | Filter lokasi, gaji rupiah bila tersedia |
-| Dealls | Indonesia (fresh grad) | API backend, gaji, jumlah pelamar, dan skills |
-| Glints | Indonesia | GraphQL gateway internal. Tanpa login dibatasi 50 lowongan per kata kunci |
-| Kalibrr | Indonesia | API internal job board, gaji rupiah, kuota, WFH/hybrid |
+| LinkedIn | Global | Guest endpoint, location and posting-date filters |
+| JobStreet | Indonesia | List and detail, server-side location, rupiah salaries when listed, backs off when limited |
+| Loker.id | Indonesia | Local vacancies across categories |
+| Indeed | Global | Location filter, rupiah salaries when listed |
+| Dealls | Indonesia (fresh graduates) | Backend API with salary, applicant count and skills |
+| Glints | Indonesia | Internal GraphQL gateway, 50 vacancies per keyword without login |
+| Kalibrr | Indonesia | Job board API, rupiah salaries, quota, WFH/hybrid |
 
-Arahkan kursor ke kartu portal berstatus **Gagal** atau **parsial** untuk melihat penyebabnya. Bila halaman portal tidak memuat daftar yang dikenali, statusnya **Gagal** dengan penyebab "struktur halaman kemungkinan berubah", bukan nol hasil. Gunakan akses sesuai ketentuan tiap situs.
+Hover a portal card marked **Gagal** (failed) or **parsial** (partial) to see why. If a portal's page no longer contains a list the parser recognises, the portal is marked failed with "page structure probably changed" rather than reporting zero results. Use each site within its terms.
 
-## Performa dan keamanan request
+## Being a polite client
 
-- Paling banyak 3 portal berbeda dicari bersamaan. Request ke portal yang sama tetap berurutan, dengan jeda 3 detik.
-- HTTP 429 dan galat server sementara dicoba ulang hingga 5 kali dengan jeda yang makin panjang. HTTP 404 tidak dicoba ulang.
-- Jeda menyesuaikan per portal: setiap HTTP 429 menaikkan jeda portal itu (maksimal 45 detik), lalu jeda turun perlahan setelah portal kembali normal.
-- JobStreet langsung berhenti saat menerima HTTP 403, atau saat Cloudflare meminta verifikasi peramban (`cf-mitigated: challenge`, biasanya muncul di halaman ke-3 bila halaman diminta beruntun). Hasil halaman sebelumnya tetap disimpan dan status portal menjadi parsial. Untuk 429 biasa, aplikasi mencoba ulang sekali setelah 30 detik atau sesuai `Retry-After`. Setiap penolakan menjeda JobStreet minimal 120 detik. Untuk JobStreet, 1–2 halaman per pencarian paling andal.
+- At most three portals are searched in parallel. Requests to the same portal stay sequential, three seconds apart.
+- HTTP 429 and temporary server errors are retried up to five times with growing delays; 404 is not retried.
+- Delays adapt per portal: each 429 raises that portal's delay (up to 45 seconds), and it eases off once the portal is healthy again.
+- JobStreet stops at once on HTTP 403 or a Cloudflare browser challenge (`cf-mitigated: challenge`), keeps the pages it already has and pauses JobStreet for at least 120 seconds. One or two pages per search is the most reliable.
 
-## Akses dari perangkat lain
+## Access from other devices
 
-Secara bawaan server hanya menerima koneksi dari `127.0.0.1` dan menolak permintaan API dari origin lain. Untuk akses jaringan, wajib menyertakan sertifikat TLS, host yang diizinkan, dan kode akses:
+By default the server only accepts connections from `127.0.0.1` and rejects API requests from other origins. Network access requires a TLS certificate, an allowed host and an access code:
 
 ```powershell
 python server.py --host 0.0.0.0 --allowed-host lokerdesk.example --tls-cert cert.pem --tls-key key.pem
 ```
 
-Kode akses acak dicetak saat server dimulai bila `LOKERDESK_TOKEN` atau `--token` tidak disetel. Bila ingin menetapkan sendiri, gunakan minimal 24 karakter acak. Sesi peramban berlaku 8 jam. Semua pengguna yang masuk memakai ruang kerja yang sama.
+A random access code is printed at startup unless `LOKERDESK_TOKEN` or `--token` is set (use at least 24 random characters). Browser sessions last eight hours, and everyone signed in shares one workspace.
 
-## Penyimpanan
+## Storage
 
-Arsip, 30 riwayat terakhir, log aktivitas, favorit, lamaran, dan isi CV tersimpan di `%LOCALAPPDATA%\LokerDesk\lokerdesk.sqlite3`, **tanpa enkripsi**. Hindari menyimpan kata sandi di catatan. Bila basis data tidak bisa dibuka, server memakai memori sementara.
+The archive, last 30 searches, activity log, favourites, applications and CV are stored in `%LOCALAPPDATA%\LokerDesk\lokerdesk.sqlite3`, **unencrypted**, so don't keep passwords in notes. If the database cannot be opened, the server falls back to memory.
 
-## Pengembangan
-
-```powershell
-python server.py --no-browser --debug   # backend di :8765
-cd web; npm run dev                     # frontend di :5173, /api diteruskan ke :8765
-```
-
-Pemeriksaan sebelum commit:
+## Development
 
 ```powershell
-python -m unittest discover -s tests    # tes backend (respons portal disimulasikan)
-cd web; npm run lint; npm run build     # lint, typecheck, dan build frontend
+python server.py --no-browser --debug   # backend on :8765
+cd web; npm run dev                     # frontend on :5173, /api proxied to :8765
 ```
 
-### Struktur kode
+Before committing:
+
+```powershell
+python -m unittest discover -s tests    # backend tests (portal responses are simulated)
+cd web; npm run lint; npm run build     # lint, type check and build the frontend
+```
+
+### Code structure
 
 ```
-server.py             # Backend FastAPI: API, proses pencarian/detail, penyaji web/dist
-scraper.py            # Orkestrasi portal + CLI terminal
-vacancies.py          # Arsip SQLite, identitas iklan, dan tenggat
-workspace_data.py     # Penyimpanan SQLite: riwayat, favorit, lamaran, log, preferensi
-cv_match.py           # Pembacaan dan pencocokan CV
-resume.py             # Model CV, ekspor PDF dan DOCX
-export.py             # Simpan xlsx/csv/json
-job_schema.py         # Kolom bersama dan label
-job_rules.py          # Nama portal dan aturan gaji
-choices.py            # Saran posisi IT dan lokasi
-debuglog.py           # Log debug JSONL + ringkasan CLI
+server.py             # FastAPI backend: API, search/detail jobs, serves web/dist
+scraper.py            # Portal orchestration + terminal CLI
+vacancies.py          # SQLite archive, ad identity and deadlines
+workspace_data.py     # SQLite storage: history, favourites, applications, log, preferences
+cv_match.py           # CV parsing and matching
+resume.py             # CV model, PDF and DOCX export
+export.py             # xlsx/csv/json export
+job_schema.py         # Shared columns and labels
+job_rules.py          # Portal names and salary rules
+choices.py            # IT job title and location suggestions
+debuglog.py           # JSONL debug log + CLI summary
 scrapers/
-├── common.py         # Session, retry, jeda, helper skema
-├── enrichment.py     # Pengambilan detail per lowongan
-├── details.py        # Data terstruktur JobPosting dan gaji
-├── location.py       # Filter lokasi sisi klien dan alias wilayah
+├── common.py         # Session, retries, delays, schema helpers
+├── enrichment.py     # Per-vacancy detail fetching
+├── details.py        # Structured JobPosting data and salaries
+├── location.py       # Client-side location filter and region aliases
 └── linkedin.py, jobstreet.py, loker.py, indeed.py, dealls.py, glints.py, kalibrr.py
 web/src/
-├── pages/            # Satu berkas per halaman (dimuat saat dibuka, kecuali Pencarian)
-├── components/       # Komponen aplikasi; ui/ berisi komponen shadcn
-└── lib/              # Klien API, mode demo, store, dan util
+├── pages/            # One file per page (lazy-loaded, except Search)
+├── components/       # App components; ui/ holds shadcn components
+└── lib/              # API client, demo mode, store and utilities
 ```
 
-Untuk menambah portal baru, buat modul di `scrapers/` yang mengekspor `SOURCE` dan fungsi `scrape(...)`, lalu daftarkan di `scrapers/__init__.py`.
+To add a portal, create a module in `scrapers/` that exports `SOURCE` and a `scrape(...)` function, then register it in `scrapers/__init__.py`.
 
-### Log debug
+### Debug log
 
 ```powershell
-python server.py --debug                     # atau: set LOKERDESK_DEBUG=1
-python debuglog.py summary                   # masalah terbaru per portal
-python debuglog.py tail --run <id-sesi> -n 50
+python server.py --debug                     # or: set LOKERDESK_DEBUG=1
+python debuglog.py summary                   # latest problems per portal
+python debuglog.py tail --run <session-id> -n 50
 python debuglog.py tail --portal indeed --level warning
 ```
 
-`logs/debug-YYYYMMDD.jsonl` berisi satu event JSON per baris (`http`, `issue`, `parse`, `parse_unrecognized`, `portal_start`/`portal_end`, `detail`, `run_start`/`run_end`, `exception`). Bila parser tidak mengenali halaman, HTML mentahnya disimpan di `logs/snapshots/` (50 terbaru). Log ini memuat kata kunci pencarian dan potongan respons portal, tetapi tidak pernah memuat header, cookie, token, isi CV, atau catatan. Berkas log dihapus setelah 7 hari.
+`logs/debug-YYYYMMDD.jsonl` holds one JSON event per line. When the parser does not recognise a page, its raw HTML is saved to `logs/snapshots/` (latest 50). Logs include search keywords and response excerpts but never headers, cookies, tokens, CV text or notes, and are deleted after seven days.
 
-### Mode terminal (opsional)
+### Terminal mode (optional)
 
-Scraper juga bisa dijalankan tanpa tampilan web. Pasang dependensi dengan `python -m pip install -r requirements.txt`, lalu:
+The scraper also runs without the web interface. Install `requirements.txt`, then:
 
 ```bash
-python scraper.py                                         # mode interaktif
+python scraper.py                                         # interactive
 python scraper.py -k "data analyst" -l "Indonesia" --sources all
 python scraper.py -k "devops" --sources linkedin,loker -p 3 --details
 python scraper.py -k "analyst" --posted-within week --work-type remote
 ```
 
-Opsi lain: `--format xlsx|csv|json`, `--output`, `--delay`, `--workers`, `--no-location-filter`, `--table-limit`, `--quiet`, `--debug`. Hasil disimpan di folder bertanggal (mis. `2026-12-16/`). Jalankan `python scraper.py --help` untuk daftar lengkap.
+More options: `--format xlsx|csv|json`, `--output`, `--delay`, `--workers`, `--no-location-filter`, `--table-limit`, `--quiet`, `--debug`. Results are saved in a dated folder. See `python scraper.py --help`.

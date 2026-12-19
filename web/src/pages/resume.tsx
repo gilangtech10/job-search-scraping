@@ -496,9 +496,13 @@ function ResumeEditor(props: EditorProps) {
           </Card>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-20">
+        {/* Di layar lebar pratinjau bergulir sendiri, jadi halaman 2 terlihat tanpa menggulir formulir sampai habis. */}
+        <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-20 xl:max-h-[calc(100svh-6rem)]">
           <DesignToolbar resume={resume} set={set} />
-          <div className="rounded-xl border bg-muted/50 p-4 md:p-6">
+          <div
+            role="region" aria-label="Pratinjau CV" tabIndex={0}
+            className="rounded-xl border bg-muted/50 p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:p-6 xl:min-h-0 xl:overflow-y-auto xl:[scrollbar-gutter:stable]"
+          >
             <ResumePreview resume={resume} pages={pages} onPages={setPages} />
           </div>
         </div>

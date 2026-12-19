@@ -136,6 +136,11 @@ export type Resume = {
   template: "ats" | "modern" | "formal" | "compact" | "minimal" | "timeline" | "banner" | "sidebar"
   /** Kosong berarti warna bawaan templat. */
   accent: "" | "blue" | "navy" | "green" | "maroon" | "purple" | "black"
+  /** Tata letak; kosong berarti mengikuti templat. */
+  textSize: "" | "small" | "large"
+  spacing: "" | "tight" | "loose"
+  margin: "" | "narrow" | "wide"
+  font: "" | "sans" | "serif"
   /** Data URL JPEG 3:4, atau kosong. */
   photo: string
   order: ResumeSection[]

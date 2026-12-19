@@ -2,7 +2,7 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 
 import {
-  HEADINGS, TEMPLATES, accentColor, contacts, entryParts, lines, period, sections, type SectionBlock, type Template,
+  HEADINGS, accentColor, contacts, design, entryParts, lines, period, sections, type SectionBlock, type Template,
 } from "@/lib/resume"
 import type { Resume, ResumeEntry } from "@/lib/types"
 
@@ -86,14 +86,14 @@ function Header({ resume, template, accent }: { resume: Resume; template: Templa
   )
 }
 
-function Entry({ entry, first, template, lang }: { entry: ResumeEntry; first: boolean; template: Template; lang: Resume["lang"] }) {
+function Entry({ entry, first, template, lang }: { entry: ResumeEntry; first: boolean; template: ReturnType<typeof design>; lang: Resume["lang"] }) {
   const { title, sub } = entryParts(entry)
   const timeline = template.entry === "timeline"
   const when = (
     <div style={{ color: SOFT, whiteSpace: "nowrap", ...(timeline ? { flex: "0 0 22%" } : {}) }}>{period(entry, lang)}</div>
   )
   return (
-    <div style={{ marginTop: first ? 0 : `${template.size * 0.7}pt` }}>
+    <div style={{ marginTop: first ? 0 : `${template.size * 0.7 * template.gapScale}pt` }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: timeline ? 0 : "12pt", paddingBottom: "1pt", breakInside: "avoid", breakAfter: "avoid" }}>
         {timeline ? when : null}
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -110,7 +110,7 @@ function Entry({ entry, first, template, lang }: { entry: ResumeEntry; first: bo
 }
 
 function Section({ section, resume, template, accent, first }: {
-  section: SectionBlock; resume: Resume; template: Template; accent: string; first?: boolean
+  section: SectionBlock; resume: Resume; template: ReturnType<typeof design>; accent: string; first?: boolean
 }) {
   return (
     <section>
@@ -130,7 +130,7 @@ function Section({ section, resume, template, accent, first }: {
 }
 
 function ResumeBody({ resume }: { resume: Resume }) {
-  const template = TEMPLATES[resume.template]
+  const template = design(resume)
   const accent = accentColor(resume)
   const blocks = sections(resume)
   const render = (section: SectionBlock, first?: boolean) =>
@@ -170,7 +170,7 @@ function ResumeBody({ resume }: { resume: Resume }) {
 
 /** Gaya lembar A4; latar kolom samping memanjang sampai tepi kertas seperti di PDF. */
 function paperStyle(resume: Resume): React.CSSProperties {
-  const { marginX, marginY, sidebar, sidebarWidth = 0 } = TEMPLATES[resume.template]
+  const { marginX, marginY, sidebar, sidebarWidth = 0 } = design(resume)
   const edge = `${marginX + sidebarWidth + 4}mm`
   return {
     width: A4.width, padding: `${marginY}mm ${marginX}mm`, transformOrigin: "top left",
@@ -194,7 +194,7 @@ export function ResumePreview({ resume, pages, onPages }: { resume: Resume; page
   const outer = React.useRef<HTMLDivElement>(null)
   const content = React.useRef<HTMLDivElement>(null)
   const [scale, setScale] = React.useState(0.7)
-  const { marginX, marginY } = TEMPLATES[resume.template]
+  const { marginX, marginY } = design(resume)
   const pageHeight = A4.height - 2 * marginY * MM
   const paperHeight = pages * pageHeight + 2 * marginY * MM
 

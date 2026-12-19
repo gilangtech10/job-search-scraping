@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import re
 import unittest
 from zipfile import ZipFile
 from xml.etree import ElementTree
@@ -65,6 +66,32 @@ class ResumeModelTests(unittest.TestCase):
                             ElementTree.fromstring(archive.read(name))
                         self.assertIn("https://linkedin.com/in/rina?a=1&amp;b=2",
                                       archive.read("word/_rels/document.xml.rels").decode())
+
+    def test_layout_settings_change_pdf_and_docx(self):
+        from pypdf import PdfReader
+        data = dict(SAMPLE, experience=SAMPLE["experience"] * 30)
+        small = dict(textSize="small", spacing="tight", margin="narrow", font="serif")
+        large = dict(textSize="large", spacing="loose", margin="wide", font="sans")
+        self.assertEqual(resume.normalize({"textSize": "huge", "margin": ["wide"]})["textSize"], "")
+        self.assertEqual(resume.normalize({"margin": ["wide"]})["margin"], "")
+        self.assertEqual(resume._design(resume.normalize({}))[0]["size"], resume.TEMPLATES["ats"]["size"])
+        with scratch_directory() as tmp:
+            for template in resume.TEMPLATES:
+                with self.subTest(template):
+                    pages, margins = [], []
+                    for layout in (small, {}, large):
+                        resume.save_pdf(dict(data, template=template, **layout), tmp / "cv.pdf")
+                        resume.save_docx(dict(data, template=template, **layout), tmp / "cv.docx")
+                        pages.append(len(PdfReader(tmp / "cv.pdf").pages))
+                        self.assertEqual(read_cv(tmp / "cv.pdf").count("Otomasi laporan"), 30)
+                        with ZipFile(tmp / "cv.docx") as docx:
+                            document, styles = (docx.read(f"word/{name}.xml").decode() for name in ("document", "styles"))
+                            for number in re.findall(r'w:(?:w|sz|line|before|left)="([^"]*)"', document + styles):
+                                self.assertRegex(number, r"^\d+$")
+                            margins.append(int(re.search(r'<w:pgMar w:top="(\d+)"', document)[1]))
+                            self.assertEqual("Palatino" in styles, layout is small or (not layout and template == "formal"))
+                    self.assertEqual((pages, margins), (sorted(pages), sorted(set(margins))))
+                    self.assertLess(pages[0], pages[2])
 
     def test_photo_is_embedded_and_bad_photo_is_ignored(self):
         from PIL import Image

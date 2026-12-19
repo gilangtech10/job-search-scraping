@@ -1,7 +1,7 @@
 import * as React from "react"
 import {
   ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, CircleCheckIcon, EyeIcon, EyeOffIcon, FilePlusIcon, FileUserIcon,
-  LayoutListIcon, LayoutTemplateIcon,
+  LayoutListIcon, LayoutTemplateIcon, RotateCcwIcon, SlidersHorizontalIcon,
 } from "lucide-react"
 
 import { ResumeThumbnail } from "@/components/resume-preview"
@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitl
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ACCENTS, DEFAULT_LABEL, HEADINGS, TEMPLATES, blankResume, isEmpty, type AccentKey, type TemplateKey } from "@/lib/resume"
+import { ACCENTS, DEFAULT_LABEL, DEFAULT_LAYOUT, HEADINGS, TEMPLATES, blankResume, isEmpty, type AccentKey, type TemplateKey } from "@/lib/resume"
 import { checkResume } from "@/lib/resume-check"
 import { SAMPLES } from "@/lib/resume-samples"
 import type { Resume, ResumeSection } from "@/lib/types"
@@ -148,7 +148,9 @@ function SectionOrder({ resume, set }: { resume: Resume; set: SetResume }) {
 /** Galeri templat memakai isi CV pengguna; CV yang masih kosong diganti contoh agar bedanya terlihat. */
 function TemplateGallery({ resume, set }: { resume: Resume; set: SetResume }) {
   const [open, setOpen] = React.useState(false)
-  const shown = isEmpty(resume) ? { ...SAMPLES[0].resume, accent: resume.accent } : resume
+  const shown = isEmpty(resume) ? {
+    ...SAMPLES[0].resume, accent: resume.accent, textSize: resume.textSize, spacing: resume.spacing, margin: resume.margin, font: resume.font,
+  } : resume
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
@@ -185,18 +187,67 @@ function TemplateGallery({ resume, set }: { resume: Resume; set: SetResume }) {
   )
 }
 
+type LayoutKey = keyof typeof DEFAULT_LAYOUT
+
+const LAYOUT_FIELDS: { key: LayoutKey; label: string; options: [string, string][] }[] = [
+  { key: "textSize", label: "Ukuran huruf", options: [["small", "Kecil"], ["", "Normal"], ["large", "Besar"]] },
+  { key: "spacing", label: "Jarak baris dan bagian", options: [["tight", "Rapat"], ["", "Normal"], ["loose", "Longgar"]] },
+  { key: "margin", label: "Margin halaman", options: [["narrow", "Sempit"], ["", "Normal"], ["wide", "Lebar"]] },
+  { key: "font", label: "Jenis huruf", options: [["", "Bawaan"], ["sans", "Sans"], ["serif", "Serif"]] },
+]
+
+/** Penyesuaian terbatas di atas templat, supaya pratinjau, PDF, dan DOCX tetap sama dan terbaca ATS. */
+function LayoutSettings({ resume, set }: { resume: Resume; set: SetResume }) {
+  const changed = LAYOUT_FIELDS.some(({ key }) => resume[key])
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+        <SlidersHorizontalIcon data-icon="inline-start" />
+        Tata letak
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72">
+        <PopoverHeader>
+          <PopoverTitle>Tata letak</PopoverTitle>
+          <PopoverDescription>Berlaku untuk pratinjau, PDF, dan Word. Pilih Kecil, Rapat, atau Sempit bila CV lewat sedikit dari satu halaman.</PopoverDescription>
+        </PopoverHeader>
+        {LAYOUT_FIELDS.map(({ key, label, options }) => (
+          <div key={key} className="flex flex-col gap-1.5">
+            <span id={`cv-layout-${key}`} className="text-sm font-medium">{label}</span>
+            <ToggleGroup
+              aria-labelledby={`cv-layout-${key}`} variant="outline" size="sm" spacing={0} className="w-full"
+              value={[resume[key] || "default"]}
+              onValueChange={(v) => v[0] && set({ [key]: v[0] === "default" ? "" : v[0] })}
+            >
+              {options.map(([value, text]) => (
+                <ToggleGroupItem key={value} value={value || "default"} className="flex-1">{text}</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        ))}
+        <Button variant="ghost" size="sm" disabled={!changed} onClick={() => set(DEFAULT_LAYOUT)}>
+          <RotateCcwIcon data-icon="inline-start" />
+          Kembalikan ke bawaan
+        </Button>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 const LANGUAGES = [{ label: "Judul: Indonesia", value: "id" }, { label: "Judul: English", value: "en" }]
 
-/** Templat, warna, bahasa judul, dan urutan bagian. */
+/** Templat, tata letak, warna, bahasa judul, dan urutan bagian. */
 export function DesignToolbar({ resume, set }: { resume: Resume; set: SetResume }) {
   const template = TEMPLATES[resume.template]
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <TemplateGallery resume={resume} set={set} />
+        <div className="flex flex-wrap items-center gap-2">
+          <TemplateGallery resume={resume} set={set} />
+          <LayoutSettings resume={resume} set={set} />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select items={LANGUAGES} value={resume.lang} onValueChange={(v) => set({ lang: (v ?? "id") as Resume["lang"] })}>
-            <SelectTrigger size="sm" className="w-40" aria-label="Bahasa judul bagian"><SelectValue /></SelectTrigger>
+            <SelectTrigger size="sm" className="w-38" aria-label="Bahasa judul bagian"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {LANGUAGES.map((l) => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}

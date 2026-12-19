@@ -22,6 +22,12 @@
     "purple": {"label": "Ungu", "color": "#6d28d9"},
     "black": {"label": "Hitam", "color": "#111827"}
   },
+  "layout": {
+    "textSize": {"small": 0.92, "large": 1.1},
+    "spacing": {"tight": {"leading": 0.92, "gap": 0.7}, "loose": {"leading": 1.1, "gap": 1.3}},
+    "margin": {"narrow": 0.7, "wide": 1.25},
+    "font": {"sans": "sans", "serif": "serif"}
+  },
   "templates": {
     "ats": {
       "label": "Klasik", "hint": "Hitam putih dan sederhana. Cocok untuk semua bidang.", "accent": "black",

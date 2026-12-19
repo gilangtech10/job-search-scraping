@@ -19,6 +19,26 @@ export type Template = {
 export const TEMPLATES: Record<TemplateKey, Template> = spec.templates
 export const ACCENTS: Record<AccentKey, { label: string; color: string }> = spec.accents
 
+/** Bawaan templat untuk semua pengaturan tata letak. */
+export const DEFAULT_LAYOUT = { textSize: "", spacing: "", margin: "", font: "" } satisfies Partial<Resume>
+
+const half = (value: number) => Math.floor(value * 2 + 0.5) / 2
+
+/** Templat setelah pengaturan tata letak pengguna diterapkan. Hitungannya harus sama dengan _design di resume.py. */
+export function design(resume: Resume): Template & { gapScale: number } {
+  const base = TEMPLATES[resume.template]
+  const text = resume.textSize ? spec.layout.textSize[resume.textSize] : 1
+  const margin = resume.margin ? spec.layout.margin[resume.margin] : 1
+  const spacing = resume.spacing ? spec.layout.spacing[resume.spacing] : { leading: 1, gap: 1 }
+  return {
+    ...base,
+    font: resume.font || base.font,
+    size: half(base.size * text), headingSize: half(base.headingSize * text), nameSize: half(base.nameSize * text),
+    marginX: half(base.marginX * margin), marginY: half(base.marginY * margin),
+    leading: base.leading * spacing.leading, gap: base.gap * spacing.gap, gapScale: spacing.gap,
+  }
+}
+
 export type EntryKind = "experience" | "education" | "projects"
 export type SkillGroup = { label: string; skills: string[] }
 export type SectionBlock = { key: ResumeSection; title: string } & (
@@ -30,7 +50,7 @@ export type SectionBlock = { key: ResumeSection; title: string } & (
 
 export function blankResume(): Resume {
   return {
-    lang: "id", template: "ats", accent: "", photo: "", order: [...SECTIONS], hidden: [],
+    lang: "id", template: "ats", accent: "", ...DEFAULT_LAYOUT, photo: "", order: [...SECTIONS], hidden: [],
     name: "", headline: "", email: "", phone: "", location: "", links: "",
     summary: "", skills: "", certifications: "", publications: "", awards: "", languages: "", customTitle: "", custom: "",
     experience: [blankEntry("experience")], education: [blankEntry("education")], projects: [],

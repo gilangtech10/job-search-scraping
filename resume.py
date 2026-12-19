@@ -6,6 +6,7 @@ sama dengan pratinjau web, supaya hasil ekspor dan pratinjau tidak berbeda.
 import base64
 import io
 import json
+import math
 import re
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
@@ -13,7 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 SPEC = json.loads((Path(__file__).parent / "web/src/lib/resume-spec.json").read_text(encoding="utf-8"))
 SECTIONS, HEADINGS = SPEC["sections"], SPEC["headings"]
-TEMPLATES, ACCENTS = SPEC["templates"], SPEC["accents"]
+TEMPLATES, ACCENTS, LAYOUT = SPEC["templates"], SPEC["accents"], SPEC["layout"]
 
 ENTRY_LISTS = {
     "experience": ("role", "org", "place", "start", "end", "details"),
@@ -30,7 +31,7 @@ DEFAULT_LABEL = "CV saya"
 def blank():
     data = {key: "" for key in TEXT_FIELDS}
     data.update(lang="id", template="ats", accent="", photo="", order=list(SECTIONS), hidden=[],
-                experience=[], education=[], projects=[])
+                experience=[], education=[], projects=[], **dict.fromkeys(LAYOUT, ""))
     return data
 
 
@@ -51,7 +52,7 @@ def normalize(data):
         return clean
     for key in TEXT_FIELDS:
         clean[key] = _clean(data.get(key))
-    for key, allowed in (("lang", HEADINGS), ("template", TEMPLATES), ("accent", ACCENTS)):
+    for key, allowed in (("lang", HEADINGS), ("template", TEMPLATES), ("accent", ACCENTS), *LAYOUT.items()):
         if isinstance(data.get(key), str) and data[key] in allowed:
             clean[key] = data[key]
     photo = data.get("photo")
@@ -226,8 +227,18 @@ def _tint(color, amount=0.92):
 
 
 def _design(data):
-    """Ukuran templat dan warna aksen: pilihan pengguna, atau bawaan templat bila belum dipilih."""
-    spec = TEMPLATES[data["template"]]
+    """Ukuran templat dan warna aksen: pilihan pengguna, atau bawaan templat bila belum dipilih.
+
+    Hitungan tata letak harus sama dengan design() di web/src/lib/resume.ts.
+    """
+    spec = dict(TEMPLATES[data["template"]])
+    text, margin = LAYOUT["textSize"].get(data["textSize"], 1), LAYOUT["margin"].get(data["margin"], 1)
+    spacing = LAYOUT["spacing"].get(data["spacing"], {"leading": 1, "gap": 1})
+    for factor, keys in ((text, ("size", "headingSize", "nameSize")), (margin, ("marginX", "marginY"))):
+        for key in keys:
+            spec[key] = math.floor(spec[key] * factor * 2 + 0.5) / 2
+    spec.update(font=data["font"] or spec["font"], leading=spec["leading"] * spacing["leading"],
+                gap=spec["gap"] * spacing["gap"], leadingScale=spacing["leading"], gapScale=spacing["gap"])
     return spec, ACCENTS[data["accent"] or spec["accent"]]["color"] if spec["colored"] else INK
 
 
@@ -363,7 +374,7 @@ def _build_pdf(data, path, extra_pages):
             if sub:
                 label.append(Paragraph("&nbsp; · &nbsp;".join(text(s) for s in sub), sub_style))
         when = Paragraph(text(period(entry, data["lang"])), when_style)
-        space = 0 if first else size * 0.7
+        space = 0 if first else size * 0.7 * spec["gapScale"]
         row = (columns([when, label], [timeline, width - timeline], ("RIGHTPADDING", (0, 0), (0, 0), 6), spaceBefore=space)
                if timeline else columns([label, when], [width * 0.72, width * 0.28], spaceBefore=space))
         details = points(lines(entry["details"]), entry_styles)
@@ -472,7 +483,8 @@ def _columns(cells, valign="top"):
 def _docx_styles(spec, accent, text_width):
     """Gaya Word bernama, supaya pengguna bisa mengubah tampilan seluruh CV dari panel Styles."""
     font = "Palatino Linotype" if spec["font"] == "serif" else "Calibri"
-    size, gap, center = spec["size"] + 0.5, spec["gap"] * 20, '<w:jc w:val="center"/>'
+    extra_size = 0 if spec["font"] == "serif" else 0.5  # Calibri lebih kecil dari huruf sans di PDF
+    size, gap, center = spec["size"] + extra_size, round(spec["gap"] * 20), '<w:jc w:val="center"/>'
     align = center if spec["align"] == "center" else ""
     color = accent.lstrip("#")
 
@@ -499,16 +511,16 @@ def _docx_styles(spec, accent, text_width):
     return (f'{XML}<w:styles xmlns:w="{WORD}"><w:docDefaults><w:rPrDefault><w:rPr>'
             f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}" w:cs="{font}"/>'
             f'<w:color w:val="{INK.lstrip("#")}"/></w:rPr></w:rPrDefault></w:docDefaults>'
-            + style("Normal", "Normal", '<w:spacing w:after="20" w:line="252" w:lineRule="auto"/>', extra=' w:default="1"')
+            + style("Normal", "Normal", f'<w:spacing w:after="20" w:line="{round(252 * spec["leadingScale"])}" w:lineRule="auto"/>', extra=' w:default="1"')
             + style("Title", "Title", f'<w:spacing w:after="0"/>{align}', spec["nameSize"], spec["nameBold"], accent)
             + style("Subtitle", "Subtitle", f'<w:spacing w:after="40"/>{align}', size + 1, color=SOFT)
             + style("Contact", "Contact", f'<w:spacing w:after="40"/>{align}', size - 0.5, color=SOFT)
             + style("Heading1", "heading 1",
                     f'<w:keepNext/>{border}<w:spacing w:before="{gap}" w:after="80"/>{indent}'
                     f'{center if spec["heading"] == "center" else ""}<w:outlineLvl w:val="0"/>',
-                    spec["headingSize"] + 0.5, True, accent)
+                    spec["headingSize"] + extra_size, True, accent)
             + style("EntryTitle", "Entry Title",
-                    f'<w:keepNext/><w:tabs>{entry_tab}</w:tabs><w:spacing w:before="{round(size * 9)}" w:after="0"/>{entry_indent}')
+                    f'<w:keepNext/><w:tabs>{entry_tab}</w:tabs><w:spacing w:before="{round(size * 9 * spec["gapScale"])}" w:after="0"/>{entry_indent}')
             + style("EntryDetail", "Entry Detail", f'<w:keepNext/><w:spacing w:after="20"/><w:ind w:left="{timeline}"/>', color=SOFT)
             + style("EntryText", "Entry Text", f'<w:ind w:left="{timeline}"/>')
             + bullet("EntryBullet", "Entry Bullet", timeline, 1) + bullet("ListBullet", "List Bullet", 0, 2)

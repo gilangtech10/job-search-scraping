@@ -71,7 +71,7 @@ export function checkResume(resume: Resume, pages: number): Check[] {
     { id: "length", ok: !long, title: "Poin singkat", hint: `${long} poin lebih dari 30 kata. Pecah atau ringkas.` },
     { id: "dates", ok: !undated, title: "Periode tercantum", hint: `${undated} entri belum punya tahun mulai atau selesai.` },
     { id: "skills", ok: skills >= 5, title: "Minimal 5 keahlian", hint: `Baru ${skills} keahlian. Ambil istilah dari iklan lowongan yang memang Anda kuasai.` },
-    { id: "pages", ok: pages <= 2, title: "Maksimal 2 halaman", hint: `Sekarang sekitar ${pages} halaman. Coba templat Ringkas atau sembunyikan bagian yang kurang relevan.` },
+    { id: "pages", ok: pages <= 2, title: "Maksimal 2 halaman", hint: `Sekarang sekitar ${pages} halaman. Rapatkan lewat Tata letak, coba templat Ringkas, atau sembunyikan bagian yang kurang relevan.` },
     {
       id: "privacy", ok: !sensitive, title: "Tanpa data pribadi sensitif",
       hint: "NIK, agama, status pernikahan, dan golongan darah sebaiknya tidak dicantumkan kecuali diminta.",

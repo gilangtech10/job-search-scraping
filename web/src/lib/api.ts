@@ -143,7 +143,7 @@ export function httpApi(mode: Meta["mode"]): Api {
       request(`/resumes/${id}`, { method: "PUT", body: JSON.stringify({ label, resume }) }),
     deleteResume: (id) => request(`/resumes/${id}`, { method: "DELETE" }),
     exportResume: (resume, format) => download(`/resume/export?format=${format}`, resume, `CV.${format}`),
-    resumeSuggestions: async (resume) => (await request<{ skills: string[] }>("/resume/suggestions", json(resume))).skills,
+    resumeSuggestions: async (resume) => (await request<{ skills: string[] }>("/resume/suggestions", json({ ...resume, photo: "" }))).skills,
   }
 }
 

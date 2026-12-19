@@ -1,3 +1,5 @@
+import base64
+import io
 import json
 import unittest
 from zipfile import ZipFile
@@ -63,6 +65,35 @@ class ResumeModelTests(unittest.TestCase):
                             ElementTree.fromstring(archive.read(name))
                         self.assertIn("https://linkedin.com/in/rina?a=1&amp;b=2",
                                       archive.read("word/_rels/document.xml.rels").decode())
+
+    def test_photo_is_embedded_and_bad_photo_is_ignored(self):
+        from PIL import Image
+        from pypdf import PdfReader
+        source = io.BytesIO()
+        Image.new("RGB", (300, 300), "red").save(source, "JPEG")
+        photo = "data:image/jpeg;base64," + base64.b64encode(source.getvalue()).decode()
+        broken = "data:image/jpeg;base64," + base64.b64encode(b"bukan gambar").decode()
+        for value in ("data:image/svg+xml;base64,AAAA", "https://a.id/x.jpg", 5, photo + "A" * resume.MAX_PHOTO):
+            self.assertEqual(resume.normalize({"photo": value})["photo"], "")
+        with scratch_directory() as tmp:
+            for template in resume.TEMPLATES:
+                for value, count in ((photo, 1), (broken, 0)):
+                    with self.subTest(template=template, count=count):
+                        data = dict(SAMPLE, template=template, photo=value)
+                        resume.save_pdf(data, tmp / "cv.pdf")
+                        resume.save_docx(data, tmp / "cv.docx")
+                        self.assertEqual(len(PdfReader(tmp / "cv.pdf").pages[0].images), count)
+                        with ZipFile(tmp / "cv.docx") as docx:
+                            self.assertEqual("word/media/foto.jpg" in docx.namelist(), bool(count))
+                            self.assertEqual("<w:drawing>" in docx.read("word/document.xml").decode(), bool(count))
+
+    def test_long_sidebar_continues_on_next_page(self):
+        data = dict(SAMPLE, template="sidebar", certifications="\n".join(f"Pelatihan {i}." for i in range(120)))
+        with scratch_directory() as tmp:
+            resume.save_pdf(data, tmp / "cv.pdf")
+            text = read_cv(tmp / "cv.pdf")
+        self.assertTrue(all(f"Pelatihan {i}." in text for i in range(120)))
+        self.assertLess(text.index("Rina <Lestari>"), text.index("Pelatihan 0."))
 
     def test_order_hidden_and_custom_section(self):
         data = dict(SAMPLE, order=["education", "skills", "x"], hidden=["summary"], custom="SIM A", customTitle="Lisensi")

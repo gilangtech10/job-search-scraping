@@ -5,6 +5,7 @@ import {
   PencilIcon, PlusIcon, PrinterIcon, SparklesIcon, TrashIcon,
 } from "lucide-react"
 
+import { PhotoField } from "@/components/resume-photo"
 import { ResumePreview } from "@/components/resume-preview"
 import { Checklist, DesignToolbar, StartScreen, type SetResume } from "@/components/resume-tools"
 import {
@@ -342,6 +343,7 @@ function ResumeEditor(props: EditorProps) {
             </CardHeader>
             <CardContent>
               <FieldGroup className="gap-4">
+                <PhotoField photo={resume.photo} onChange={(photo) => set({ photo })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="cv-name">Nama lengkap</FieldLabel>

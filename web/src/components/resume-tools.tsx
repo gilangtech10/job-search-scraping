@@ -1,16 +1,19 @@
+import * as React from "react"
 import {
   ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, CircleCheckIcon, EyeIcon, EyeOffIcon, FilePlusIcon, FileUserIcon,
-  LayoutListIcon,
+  LayoutListIcon, LayoutTemplateIcon,
 } from "lucide-react"
 
+import { ResumeThumbnail } from "@/components/resume-preview"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ACCENTS, DEFAULT_LABEL, HEADINGS, TEMPLATES, blankResume, type AccentKey, type TemplateKey } from "@/lib/resume"
+import { ACCENTS, DEFAULT_LABEL, HEADINGS, TEMPLATES, blankResume, isEmpty, type AccentKey, type TemplateKey } from "@/lib/resume"
 import { checkResume } from "@/lib/resume-check"
 import { SAMPLES } from "@/lib/resume-samples"
 import type { Resume, ResumeSection } from "@/lib/types"
@@ -142,6 +145,46 @@ function SectionOrder({ resume, set }: { resume: Resume; set: SetResume }) {
   )
 }
 
+/** Galeri templat memakai isi CV pengguna; CV yang masih kosong diganti contoh agar bedanya terlihat. */
+function TemplateGallery({ resume, set }: { resume: Resume; set: SetResume }) {
+  const [open, setOpen] = React.useState(false)
+  const shown = isEmpty(resume) ? { ...SAMPLES[0].resume, accent: resume.accent } : resume
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+        <LayoutTemplateIcon data-icon="inline-start" />
+        Templat: {TEMPLATES[resume.template].label}
+      </DialogTrigger>
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Pilih templat</DialogTitle>
+          <DialogDescription>Isi CV tidak berubah saat templat diganti.</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(Object.keys(TEMPLATES) as TemplateKey[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={resume.template === key}
+              onClick={() => {
+                set({ template: key })
+                setOpen(false)
+              }}
+              className="flex flex-col items-center gap-2 rounded-lg border p-2 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-muted"
+            >
+              <ResumeThumbnail resume={{ ...shown, template: key }} width={136} />
+              <span className="flex w-full flex-col">
+                <span className="font-medium">{TEMPLATES[key].label}</span>
+                <span className="text-xs text-muted-foreground">{TEMPLATES[key].hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 const LANGUAGES = [{ label: "Judul: Indonesia", value: "id" }, { label: "Judul: English", value: "en" }]
 
 /** Templat, warna, bahasa judul, dan urutan bagian. */
@@ -150,14 +193,7 @@ export function DesignToolbar({ resume, set }: { resume: Resume; set: SetResume 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ToggleGroup
-          aria-label="Templat" variant="outline" size="sm" value={[resume.template]}
-          onValueChange={(v) => v[0] && set({ template: v[0] as TemplateKey })}
-        >
-          {(Object.keys(TEMPLATES) as TemplateKey[]).map((key) => (
-            <ToggleGroupItem key={key} value={key}>{TEMPLATES[key].label}</ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <TemplateGallery resume={resume} set={set} />
         <div className="flex flex-wrap items-center gap-2">
           <Select items={LANGUAGES} value={resume.lang} onValueChange={(v) => set({ lang: (v ?? "id") as Resume["lang"] })}>
             <SelectTrigger size="sm" className="w-40" aria-label="Bahasa judul bagian"><SelectValue /></SelectTrigger>

@@ -11,8 +11,10 @@ export type TemplateKey = Resume["template"]
 export type AccentKey = Exclude<Resume["accent"], "">
 export type Template = {
   label: string; hint: string; accent: string; font: string; align: string; colored: boolean; heading: string
-  upper: boolean; inline: boolean; marginX: number; marginY: number; nameSize: number; headingSize: number
+  upper: boolean; entry: string; header: string; nameBold: boolean; photo: number; marginX: number; marginY: number; nameSize: number; headingSize: number
   size: number; leading: number; gap: number
+  /** Bagian di kolom samping beserta ukurannya (mm); hanya untuk templat dua kolom. */
+  sidebar?: string[]; sidebarWidth?: number; sidebarGap?: number
 }
 export const TEMPLATES: Record<TemplateKey, Template> = spec.templates
 export const ACCENTS: Record<AccentKey, { label: string; color: string }> = spec.accents
@@ -28,7 +30,7 @@ export type SectionBlock = { key: ResumeSection; title: string } & (
 
 export function blankResume(): Resume {
   return {
-    lang: "id", template: "ats", accent: "", order: [...SECTIONS], hidden: [],
+    lang: "id", template: "ats", accent: "", photo: "", order: [...SECTIONS], hidden: [],
     name: "", headline: "", email: "", phone: "", location: "", links: "",
     summary: "", skills: "", certifications: "", awards: "", languages: "", customTitle: "", custom: "",
     experience: [blankEntry("experience")], education: [blankEntry("education")], projects: [],

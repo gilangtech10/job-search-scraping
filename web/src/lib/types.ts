@@ -132,9 +132,11 @@ export type ResumeSection =
 
 export type Resume = {
   lang: "id" | "en"
-  template: "ats" | "modern" | "formal" | "compact"
+  template: "ats" | "modern" | "formal" | "compact" | "minimal" | "timeline" | "banner" | "sidebar"
   /** Kosong berarti warna bawaan templat. */
   accent: "" | "blue" | "navy" | "green" | "maroon" | "purple" | "black"
+  /** Data URL JPEG 3:4, atau kosong. */
+  photo: string
   order: ResumeSection[]
   hidden: ResumeSection[]
   name: string

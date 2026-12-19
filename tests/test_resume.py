@@ -1,9 +1,11 @@
+import json
 import unittest
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
 import resume
 from cv_match import read_cv
+from workspace_data import Store
 from tests import scratch_directory
 
 
@@ -41,6 +43,55 @@ class ResumeModelTests(unittest.TestCase):
             text = read_cv(path)
         self.assertIn("Rina <Lestari> & Co", text)
         self.assertIn("Membuat dashboard", text)
+
+    def test_every_template_exports_readable_pdf_and_docx(self):
+        # Banyak entri supaya pemotongan halaman ikut teruji; karakter kontrol tidak boleh merusak XML.
+        data = dict(SAMPLE, email="rina@email.com", links="linkedin.com/in/rina?a=1&b=2", awards="Juara\x0b 1",
+                    experience=SAMPLE["experience"] * 12)
+        with scratch_directory() as tmp:
+            for template in resume.TEMPLATES:
+                with self.subTest(template):
+                    pdf, docx = tmp / f"{template}.pdf", tmp / f"{template}.docx"
+                    resume.save_pdf(dict(data, template=template), pdf)
+                    resume.save_docx(dict(data, template=template), docx)
+                    for path in (pdf, docx):
+                        text = read_cv(path)
+                        self.assertIn("Rina <Lestari> & Co", text)
+                        self.assertEqual(text.count("Otomasi laporan"), 12)
+                    with ZipFile(docx) as archive:
+                        for name in archive.namelist():
+                            ElementTree.fromstring(archive.read(name))
+                        self.assertIn("https://linkedin.com/in/rina?a=1&amp;b=2",
+                                      archive.read("word/_rels/document.xml.rels").decode())
+
+    def test_order_hidden_and_custom_section(self):
+        data = dict(SAMPLE, order=["education", "skills", "x"], hidden=["summary"], custom="SIM A", customTitle="Lisensi")
+        keys = [(key, title) for key, title, _ in resume.sections(resume.normalize(data))]
+        self.assertEqual(keys, [("education", "Pendidikan"), ("skills", "Keahlian"),
+                                ("experience", "Pengalaman Kerja"), ("custom", "Lisensi")])
+        self.assertNotIn("Analis data.", resume.to_text(data))
+
+    def test_skill_groups_period_and_links(self):
+        self.assertEqual(resume.skill_groups("SQL, Excel\nAlat: SAP; Jira\nKomunikasi"),
+                         [("", ["SQL", "Excel", "Komunikasi"]), ("Alat", ["SAP", "Jira"])])
+        self.assertEqual(resume.period({"start": "2024", "end": "2024"}, "id"), "2024")
+        self.assertEqual([resume.link_target(v) for v in
+                          ("a@b.co", "github.com/a", "http://a.id", "javascript:alert(1)", "Bandung, Jawa Barat", "0812")],
+                         ["mailto:a@b.co", "https://github.com/a", "http://a.id", "", "", ""])
+
+    def test_old_single_resume_is_moved_once(self):
+        with scratch_directory() as tmp:
+            store = Store(tmp / "a.sqlite3")
+            store.save_preference("resume", json.dumps(SAMPLE))
+            store.close()
+            store = Store(tmp / "a.sqlite3")
+            [record] = store.resumes()
+            self.assertEqual((record["label"], record["resume"]["email"]), ("CV saya", "rina@email.com"))
+            store.delete_resume(record["id"])
+            store.close()
+            store = Store(tmp / "a.sqlite3")
+            self.assertEqual(store.resumes(), [])
+            store.close()
 
     def test_missing_skills_uses_word_boundaries(self):
         self.assertEqual(resume.missing_skills(SAMPLE, ["SQL", "Docker", "Java", "Python"]), ["Docker", "Java"])

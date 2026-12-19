@@ -137,11 +137,12 @@
     @apply font-sans;
     }
 }
+/* CV dicetak dari salinan khusus di luar #root (lihat resume-preview.tsx), jadi bisa lebih dari satu halaman. */
+@media screen {
+  [data-cv-print] { display: none; }
+}
 @media print {
-  @page { size: A4; margin: 0; }
-  body * { visibility: hidden; }
-  [data-cv-paper], [data-cv-paper] * { visibility: visible; }
-  [data-cv-paper] { position: fixed !important; inset: 0 auto auto 0; transform: none !important; box-shadow: none !important; }
-  [data-page-break] { display: none; }
+  body:has([data-cv-print]) > :not([data-cv-print]) { display: none !important; }
+  [data-cv-print] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 

@@ -2,8 +2,9 @@ import type { Api, ExportFormat } from "@/lib/api"
 import { saveBlob } from "@/lib/api"
 import { LOCATION_SUGGESTIONS, ROLE_SUGGESTIONS, makeJobs } from "@/lib/demo-data"
 import { deadlineState, monthlyFloor, skillList } from "@/lib/jobs"
+import { normalizeResume } from "@/lib/resume"
 import type {
-  Dashboard, DashboardItem, HistoryEntry, Job, LibraryRecord, LogEntry, Meta, Resume, Run, Score, SearchOptions,
+  Dashboard, DashboardItem, HistoryEntry, Job, LibraryRecord, LogEntry, Meta, Resume, ResumeRecord, Run, Score, SearchOptions,
 } from "@/lib/types"
 import { local } from "@/lib/storage"
 
@@ -22,17 +23,26 @@ type DemoState = {
   library: Record<string, LibraryRecord>
   history: (HistoryEntry & { jobs: Job[] })[]
   logs: LogEntry[]
-  resume: Resume | null
+  resumes: ResumeRecord[]
+}
+
+function newId() {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 }
 
 function load(): DemoState {
   try {
     const raw = local.get(STORE)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      // Versi lama hanya menyimpan satu CV di `resume`.
+      const { resume, ...saved } = JSON.parse(raw) as DemoState & { resume?: Partial<Resume> | null }
+      const resumes = saved.resumes ?? (resume ? [{ id: newId(), label: "CV saya", resume: normalizeResume(resume) }] : [])
+      return { ...saved, resumes }
+    }
   } catch {
     /* data rusak: mulai ulang */
   }
-  return { archive: {}, library: {}, history: [], logs: [], resume: null }
+  return { archive: {}, library: {}, history: [], logs: [], resumes: [] }
 }
 
 const state = load()
@@ -386,12 +396,24 @@ export function demoApi(): Api {
       }
     },
 
-    async resume() {
-      return state.resume
+    async resumes() {
+      return [...state.resumes]
     },
 
-    async saveResume(resume) {
-      state.resume = resume
+    async addResume(label, resume) {
+      const record = { id: newId(), label, resume }
+      state.resumes.push(record)
+      persist()
+      return record
+    },
+
+    async saveResume(record) {
+      state.resumes = state.resumes.map((r) => (r.id === record.id ? record : r))
+      persist()
+    },
+
+    async deleteResume(id) {
+      state.resumes = state.resumes.filter((r) => r.id !== id)
       persist()
     },
 

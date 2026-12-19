@@ -34,13 +34,14 @@ Untuk mencoba tanpa internet, klik **Coba data contoh** di halaman Pencarian. Lo
 | **Dashboard** | Alt+4 | Ringkasan arsip: tenggat, perusahaan, keahlian, portal, dan sebaran gaji. Klik angka atau batang grafik untuk melihat rinciannya. |
 | **Riwayat** | Alt+5 | 30 pencarian terakhir. Bisa dibuka ulang tanpa internet. |
 | **Log aktivitas** | Alt+6 | 10.000 kejadian terakhir, bisa disaring dan diekspor ke CSV. Tidak memuat URL, isi CV, atau catatan. |
-| **Buat CV** | Alt+7 | Formulir CV dengan pratinjau A4, templat ATS klasik atau Modern, ekspor PDF dan DOCX. |
+| **Buat CV** | Alt+7 | Simpan beberapa CV, mulai dari contoh berbagai bidang, pilih templat dan warna, lalu ekspor ke PDF atau DOCX. |
 
 **Ctrl+K** membuka menu perintah.
 
 - **Pilihan pencarian:** tersedia 169 kata kunci IT dan 115 lokasi, atau ketik teks sendiri. LinkedIn dan Indeed menyaring lokasi di server. JobStreet juga menerima lokasi, tetapi ikut menyertakan area sekitar. Bila lokasinya tidak dikenali JobStreet, aplikasi mencari di seluruh Indonesia. Hasil JobStreet dan portal lain disaring ulang dari teks lokasi, termasuk alias seperti DKI Jakarta atau Jogja. Lowongan remote dan tanpa lokasi tetap tampil.
 - **Ambil detail:** dijalankan setelah pencarian, untuk baris yang dipilih. Permintaan dikirim berurutan dengan jeda per portal. **Hentikan** membatalkan sisa antrean, dan hasil yang sudah selesai tetap tersimpan.
 - **Cocokkan CV:** unggah PDF berteks, DOCX, TXT, atau tempel teks CV (maksimal 10 MB). Skor adalah persentase istilah keahlian lowongan yang ada di CV, termasuk sinonim (JS = JavaScript, k8s = Kubernetes) dan keahlian spesifik yang memenuhi istilah umum (PostgreSQL untuk SQL). Skor ini tidak mengukur peluang diterima. Teks CV hanya disimpan selama tab terbuka.
+- **Buat CV:** empat templat satu kolom dengan teks yang bisa dibaca ATS (Klasik, Modern, Formal, Ringkas). Urutan bagian bisa diatur, dan bagian bisa disembunyikan. Keahlian bisa dikelompokkan per baris, misalnya `Alat: Excel, Canva`. **Periksa CV** memberi saran berbasis aturan sederhana, bukan penilaian peluang diterima. Penanda halaman di pratinjau adalah perkiraan; hasil PDF yang menentukan.
 - **Ekspor dan impor:** ekspor ke Excel, CSV, atau JSON, bisa menyertakan tahap lamaran dan skor CV. Catatan pribadi tidak ikut diekspor. **Buka JSON** memuat ulang hasil ekspor tanpa internet.
 - **Identitas iklan:** dihitung dari portal dan ID iklan. Bila ID tidak ada, aplikasi memakai URL tanpa parameter pelacakan, atau gabungan posisi, perusahaan, dan lokasi. Iklan antarportal hanya digabung bila ketiga informasi itu lengkap dan sama, serta gajinya tidak bertentangan.
 
@@ -101,7 +102,7 @@ scraper.py            # Orkestrasi portal + CLI terminal
 vacancies.py          # Arsip SQLite, identitas iklan, dan tenggat
 workspace_data.py     # Penyimpanan SQLite: riwayat, favorit, lamaran, log, preferensi
 cv_match.py           # Pembacaan dan pencocokan CV
-resume.py             # Model CV, ekspor PDF dan DOCX
+resume.py             # Model CV, ekspor PDF dan DOCX (templat: web/src/lib/resume-spec.json)
 export.py             # Simpan xlsx/csv/json
 job_schema.py         # Kolom bersama dan label
 job_rules.py          # Nama portal dan aturan gaji

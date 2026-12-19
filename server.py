@@ -156,6 +156,11 @@ class Run:
         return data
 
 
+class ResumeBody(BaseModel):
+    label: str = ""
+    resume: dict
+
+
 class SearchOptions(BaseModel):
     keywords: str = Field(min_length=1, max_length=200)
     location: str = Field(default="Indonesia", max_length=120)
@@ -782,21 +787,32 @@ def create_app(store: Store | None = None, *, mode: str = "local", token: str = 
         return backend.dashboard(source, days)
 
     # -- penyusun CV
-    @app.get("/api/resume")
-    def get_resume():
+    @app.get("/api/resumes")
+    def list_resumes():
         with store.lock:
-            raw = store.preference("resume", "")
-        try:
-            data = resume_doc.normalize(json.loads(raw)) if raw else None
-        except ValueError:
-            data = None
-        return None if data is None or resume_doc.is_empty(data) else data
+            return store.resumes()
 
-    @app.put("/api/resume", status_code=204)
-    def put_resume(payload: dict = Body(...)):
-        data = resume_doc.normalize(payload)
+    @app.post("/api/resumes", status_code=201)
+    def add_resume(body: ResumeBody):
+        label, data = resume_doc.clean_label(body.label), resume_doc.normalize(body.resume)
         with store.lock:
-            store.save_preference("resume", json.dumps(data, ensure_ascii=False))
+            key = store.add_resume(label, data)
+        if key is None:
+            raise HTTPException(409, "Jumlah CV sudah maksimal. Hapus salah satu CV dahulu.")
+        return {"id": key, "label": label, "resume": data}
+
+    @app.put("/api/resumes/{key}", status_code=204)
+    def save_resume(key: str, body: ResumeBody):
+        with store.lock:
+            found = store.save_resume(key, resume_doc.clean_label(body.label), resume_doc.normalize(body.resume))
+        if not found:
+            raise HTTPException(404, "CV tidak ditemukan.")
+        return Response(status_code=204)
+
+    @app.delete("/api/resumes/{key}", status_code=204)
+    def delete_resume(key: str):
+        with store.lock:
+            store.delete_resume(key)
         return Response(status_code=204)
 
     @app.post("/api/resume/export")

@@ -1,0 +1,45 @@
+{
+  "sections": ["summary", "experience", "projects", "education", "skills", "certifications", "awards", "languages", "custom"],
+  "headings": {
+    "id": {
+      "summary": "Ringkasan", "experience": "Pengalaman Kerja", "projects": "Proyek & Organisasi",
+      "education": "Pendidikan", "skills": "Keahlian", "certifications": "Sertifikasi & Pelatihan",
+      "awards": "Penghargaan", "languages": "Bahasa", "custom": "Informasi Tambahan", "present": "Sekarang"
+    },
+    "en": {
+      "summary": "Summary", "experience": "Work Experience", "projects": "Projects & Organizations",
+      "education": "Education", "skills": "Skills", "certifications": "Certifications & Training",
+      "awards": "Awards", "languages": "Languages", "custom": "Additional Information", "present": "Present"
+    }
+  },
+  "accents": {
+    "blue": { "label": "Biru", "color": "#1d4ed8" },
+    "navy": { "label": "Biru tua", "color": "#1e3a5f" },
+    "green": { "label": "Hijau", "color": "#047857" },
+    "maroon": { "label": "Marun", "color": "#9f1239" },
+    "purple": { "label": "Ungu", "color": "#6d28d9" },
+    "black": { "label": "Hitam", "color": "#111827" }
+  },
+  "templates": {
+    "ats": {
+      "label": "Klasik", "hint": "Hitam putih dan sederhana. Cocok untuk semua bidang.",
+      "accent": "black", "font": "sans", "align": "left", "colored": false, "heading": "line", "upper": true, "inline": false,
+      "marginX": 18, "marginY": 16, "nameSize": 22, "headingSize": 10.5, "size": 10, "leading": 1.38, "gap": 13
+    },
+    "modern": {
+      "label": "Modern", "hint": "Judul bagian berwarna. Cocok untuk industri kreatif, digital, dan swasta.",
+      "accent": "blue", "font": "sans", "align": "left", "colored": true, "heading": "bar", "upper": false, "inline": false,
+      "marginX": 18, "marginY": 16, "nameSize": 25, "headingSize": 11, "size": 10, "leading": 1.38, "gap": 13
+    },
+    "formal": {
+      "label": "Formal", "hint": "Huruf serif dan nama di tengah. Cocok untuk instansi, perbankan, hukum, dan akademik.",
+      "accent": "navy", "font": "serif", "align": "center", "colored": true, "heading": "center", "upper": true, "inline": false,
+      "marginX": 21, "marginY": 18, "nameSize": 23, "headingSize": 10.5, "size": 10.5, "leading": 1.34, "gap": 13
+    },
+    "compact": {
+      "label": "Ringkas", "hint": "Rapat dan hemat ruang. Cocok bila pengalaman Anda banyak.",
+      "accent": "navy", "font": "sans", "align": "left", "colored": true, "heading": "accent", "upper": true, "inline": true,
+      "marginX": 15, "marginY": 12, "nameSize": 19, "headingSize": 9.5, "size": 9, "leading": 1.3, "gap": 8
+    }
+  }
+}

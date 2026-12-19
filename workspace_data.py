@@ -3,12 +3,15 @@ import json
 import sqlite3
 import threading
 from datetime import datetime
+from uuid import uuid4
 
+import resume
 from vacancies import Catalog, job_key
 
 STAGES = ("Disiapkan", "Dilamar", "Tes", "Wawancara", "Penawaran", "Diterima", "Ditolak", "Dibatalkan")
 MAX_HISTORY = 30
 MAX_LOGS = 10000
+MAX_RESUMES = 100
 
 
 def now():
@@ -36,7 +39,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT NOT NULL, run TEXT,
                 level TEXT NOT NULL, source TEXT NOT NULL, message TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS resumes (
+                id TEXT PRIMARY KEY, label TEXT NOT NULL, data TEXT NOT NULL, updated TEXT NOT NULL);
         """)
+        self._move_single_resume()
 
         self.catalog = Catalog(self.db)
 
@@ -50,6 +56,44 @@ class Store:
     def save_preference(self, name, value):
         with self.db:
             self.db.execute("INSERT OR REPLACE INTO preferences(name, value) VALUES(?,?)", (name, value))
+
+    def _move_single_resume(self):
+        """Versi lama menyimpan satu CV sebagai preferensi; pindahkan sekali ke tabel resumes."""
+        try:
+            data = resume.normalize(json.loads(self.preference("resume") or "null"))
+        except ValueError:
+            return
+        with self.db:
+            if not resume.is_empty(data):
+                self._insert_resume(resume.DEFAULT_LABEL, data)
+            self.db.execute("DELETE FROM preferences WHERE name='resume'")
+
+    def _insert_resume(self, label, data):
+        key = uuid4().hex
+        self.db.execute("INSERT INTO resumes VALUES (?,?,?,?)",
+                        (key, label, json.dumps(data, ensure_ascii=False), now()))
+        return key
+
+    def resumes(self):
+        return [{"id": r["id"], "label": r["label"], "updated": r["updated"],
+                 "resume": resume.normalize(json.loads(r["data"]))}
+                for r in self.db.execute("SELECT * FROM resumes ORDER BY rowid")]
+
+    def add_resume(self, label, data):
+        """ID CV baru, atau None bila jumlah maksimal sudah tercapai."""
+        if self.db.execute("SELECT count(*) FROM resumes").fetchone()[0] >= MAX_RESUMES:
+            return None
+        with self.db:
+            return self._insert_resume(label, data)
+
+    def save_resume(self, key, label, data):
+        with self.db:
+            return self.db.execute("UPDATE resumes SET label=?, data=?, updated=? WHERE id=?",
+                                   (label, json.dumps(data, ensure_ascii=False), now(), key)).rowcount > 0
+
+    def delete_resume(self, key):
+        with self.db:
+            self.db.execute("DELETE FROM resumes WHERE id=?", (key,))
 
     def record(self, job, *, favorite=None, stage=None, note=None):
         key = job_key(job)

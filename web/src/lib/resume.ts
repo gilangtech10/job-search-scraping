@@ -1,18 +1,36 @@
-import type { Resume, ResumeEntry } from "@/lib/types"
+import spec from "@/lib/resume-spec.json"
+import type { Resume, ResumeEntry, ResumeSection } from "@/lib/types"
 
-/** Model CV yang sama dengan resume.py: dipakai untuk pratinjau dan teks pencocokan. */
+/** Model CV yang sama dengan resume.py. Nama bagian, warna, dan templat berasal dari resume-spec.json. */
 
-export const HEADINGS = {
-  id: { summary: "Ringkasan", experience: "Pengalaman Kerja", education: "Pendidikan", projects: "Proyek & Organisasi", skills: "Keahlian", certifications: "Sertifikasi", languages: "Bahasa", present: "Sekarang" },
-  en: { summary: "Summary", experience: "Work Experience", education: "Education", projects: "Projects & Organizations", skills: "Skills", certifications: "Certifications", languages: "Languages", present: "Present" },
-} as const
+export const HEADINGS = spec.headings
+export const SECTIONS = spec.sections as ResumeSection[]
+export const DEFAULT_LABEL = "CV saya"
+
+export type TemplateKey = Resume["template"]
+export type AccentKey = Exclude<Resume["accent"], "">
+export type Template = {
+  label: string; hint: string; accent: string; font: string; align: string; colored: boolean; heading: string
+  upper: boolean; inline: boolean; marginX: number; marginY: number; nameSize: number; headingSize: number
+  size: number; leading: number; gap: number
+}
+export const TEMPLATES: Record<TemplateKey, Template> = spec.templates
+export const ACCENTS: Record<AccentKey, { label: string; color: string }> = spec.accents
 
 export type EntryKind = "experience" | "education" | "projects"
+export type SkillGroup = { label: string; skills: string[] }
+export type SectionBlock = { key: ResumeSection; title: string } & (
+  | { kind: "text"; text: string }
+  | { kind: "skills"; groups: SkillGroup[] }
+  | { kind: "entries"; entries: ResumeEntry[] }
+  | { kind: "lines"; lines: string[] }
+)
 
 export function blankResume(): Resume {
   return {
-    lang: "id", template: "ats", name: "", headline: "", email: "", phone: "", location: "", links: "",
-    summary: "", skills: "", certifications: "", languages: "",
+    lang: "id", template: "ats", accent: "", order: [...SECTIONS], hidden: [],
+    name: "", headline: "", email: "", phone: "", location: "", links: "",
+    summary: "", skills: "", certifications: "", awards: "", languages: "", customTitle: "", custom: "",
     experience: [blankEntry("experience")], education: [blankEntry("education")], projects: [],
   }
 }
@@ -23,28 +41,51 @@ export function blankEntry(kind: EntryKind): ResumeEntry {
     : { role: "", org: "", place: "", start: "", end: "", details: "" }
 }
 
-export function normalizeResume(value: Partial<Resume> | null | undefined): Resume {
-  const base = blankResume()
-  if (!value) return base
+/** Lengkapi data dari versi lama yang belum punya semua kolom. */
+export function normalizeResume(value: Partial<Resume>): Resume {
   return {
-    ...base,
+    ...blankResume(),
     ...Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== undefined)),
+    order: [...new Set([...(value.order ?? []), ...SECTIONS])],
     experience: value.experience ?? [],
     education: value.education ?? [],
     projects: value.projects ?? [],
-  } as Resume
+  }
+}
+
+export function accentColor(resume: Resume) {
+  const template = TEMPLATES[resume.template]
+  return ACCENTS[template.colored && resume.accent ? resume.accent : (template.accent as AccentKey)].color
 }
 
 export const lines = (text: string) =>
   text.split("\n").map((l) => l.replace(/^\s*[-•*·]\s*/, "").trim()).filter(Boolean)
 
-export const items = (text: string) => text.split(/[,;\n]/).map((p) => p.trim()).filter(Boolean)
+/** Baris "Alat: Excel, SAP" menjadi kelompok berlabel; sisanya digabung tanpa label. */
+export function skillGroups(text: string): SkillGroup[] {
+  const plain: SkillGroup = { label: "", skills: [] }
+  const groups: SkillGroup[] = []
+  for (const line of lines(text)) {
+    const match = /^([^:,;]{1,40}):\s+(.+)$/.exec(line)
+    const target = match ? { label: match[1].trim(), skills: [] as string[] } : plain
+    if (match) groups.push(target)
+    target.skills.push(...(match ? match[2] : line).split(/[,;]/).map((p) => p.trim()).filter(Boolean))
+  }
+  return [plain, ...groups].filter((g) => g.skills.length)
+}
 
 export function period(entry: ResumeEntry, lang: Resume["lang"]) {
   const start = entry.start.trim()
   let end = entry.end.trim()
   if (start && !end) end = HEADINGS[lang].present
-  return [start, end].filter(Boolean).join(" – ")
+  return start === end ? start : [start, end].filter(Boolean).join(" – ")
+}
+
+/** Judul dan keterangan satu entri pengalaman, pendidikan, atau proyek. */
+export function entryParts(entry: ResumeEntry) {
+  const title = (entry.role || entry.degree || "").trim()
+  const sub = [entry.org || entry.school || "", entry.place].map((v) => v.trim()).filter(Boolean)
+  return title ? { title, sub } : { title: sub[0] ?? "", sub: sub.slice(1) }
 }
 
 export function filled(resume: Resume, kind: EntryKind) {
@@ -55,25 +96,47 @@ export function contacts(resume: Resume) {
   return [resume.email, resume.phone, resume.location].map((v) => v.trim()).filter(Boolean).concat(lines(resume.links))
 }
 
+function block(resume: Resume, key: ResumeSection): SectionBlock | null {
+  const title = (key === "custom" && resume.customTitle.trim()) || HEADINGS[resume.lang][key]
+  if (key === "summary") {
+    const text = resume.summary.trim()
+    return text ? { key, title, kind: "text", text } : null
+  }
+  if (key === "skills") {
+    const groups = skillGroups(resume.skills)
+    return groups.length ? { key, title, kind: "skills", groups } : null
+  }
+  if (key === "experience" || key === "projects" || key === "education") {
+    const entries = filled(resume, key)
+    return entries.length ? { key, title, kind: "entries", entries } : null
+  }
+  const parts = lines(resume[key])
+  return parts.length ? { key, title, kind: "lines", lines: parts } : null
+}
+
+/** Bagian yang terisi dan tidak disembunyikan, sesuai urutan pilihan pengguna. */
+export function sections(resume: Resume): SectionBlock[] {
+  return resume.order.filter((key) => !resume.hidden.includes(key)).map((key) => block(resume, key)).filter((b) => b !== null)
+}
+
 export function isEmpty(resume: Resume) {
-  const text = [resume.name, resume.headline, resume.summary, resume.skills, resume.email].join("").trim()
-  return !text && !(["experience", "education", "projects"] as EntryKind[]).some((k) => filled(resume, k).length)
+  return ![resume.name, resume.headline, ...contacts(resume)].join("").trim() && !SECTIONS.some((key) => block(resume, key))
 }
 
 export function resumeText(resume: Resume) {
-  const words = HEADINGS[resume.lang]
   const parts = [resume.name, resume.headline, contacts(resume).join(" | ")]
-  if (resume.summary.trim()) parts.push("", words.summary.toUpperCase(), resume.summary.trim())
-  for (const kind of ["experience", "projects", "education"] as EntryKind[]) {
-    const entries = filled(resume, kind)
-    if (entries.length) parts.push("", words[kind].toUpperCase())
-    for (const e of entries) {
-      parts.push([e.role ?? e.degree, e.org ?? e.school, e.place, period(e, resume.lang)].filter((v) => v?.trim()).join(" — "))
-      parts.push(...lines(e.details).map((l) => `- ${l}`))
-    }
+  for (const section of sections(resume)) {
+    parts.push("", section.title.toUpperCase())
+    if (section.kind === "text") parts.push(section.text)
+    else if (section.kind === "skills")
+      parts.push(...section.groups.map((g) => (g.label ? `${g.label}: ` : "") + g.skills.join(", ")))
+    else if (section.kind === "lines") parts.push(...section.lines.map((l) => `- ${l}`))
+    else
+      for (const entry of section.entries) {
+        const { title, sub } = entryParts(entry)
+        parts.push([title, ...sub, period(entry, resume.lang)].filter(Boolean).join(" — "))
+        parts.push(...lines(entry.details).map((l) => `- ${l}`))
+      }
   }
-  if (items(resume.skills).length) parts.push("", words.skills.toUpperCase(), items(resume.skills).join(", "))
-  for (const key of ["certifications", "languages"] as const)
-    if (lines(resume[key]).length) parts.push("", words[key].toUpperCase(), ...lines(resume[key]).map((l) => `- ${l}`))
   return parts.join("\n").trim()
 }

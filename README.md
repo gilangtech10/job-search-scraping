@@ -49,13 +49,14 @@ To try it offline, click **Coba data contoh** (try sample data) on the search pa
 | **Dashboard** | Alt+4 | Archive overview: deadlines, companies, skills, portals and salary spread. Click a number or bar to see the vacancies behind it. |
 | **History** | Alt+5 | The last 30 searches, reopenable offline. |
 | **Activity log** | Alt+6 | The last 10,000 events, filterable and exportable to CSV. Never stores URLs, CV text or notes. |
-| **CV builder** | Alt+7 | CV form with a live A4 preview, classic ATS or Modern template, PDF and DOCX export. |
+| **CV builder** | Alt+7 | Keep several CVs, start from samples for different fields, pick a template and colour, then export to PDF or DOCX. |
 
 **Ctrl+K** opens the command menu.
 
 - **Search options.** 169 IT job titles and 115 locations to pick from, or free text. Location filtering runs on the portal's server where it is supported (LinkedIn, Indeed, JobStreet), and every result is filtered again on the client, including aliases such as DKI Jakarta or Jogja. Remote vacancies and ones without a location stay visible.
 - **Fetch details** for the selected rows after a search. Requests go out one at a time with a per-portal delay. **Stop** cancels the rest of the queue and keeps what finished.
 - **CV matching.** Upload a text PDF, DOCX or TXT, or paste your CV (up to 10 MB). The score is the share of the vacancy's skill terms found in the CV, with synonyms (JS = JavaScript, k8s = Kubernetes) and specific skills counting for general ones (PostgreSQL for SQL). It does not predict your chances. CV text is kept only while the tab is open.
+- **CV builder.** Four single-column templates with ATS-readable text (Klasik, Modern, Formal, Ringkas). Sections can be reordered or hidden, and skills can be grouped per line, such as `Alat: Excel, Canva`. **Periksa CV** gives simple rule-based writing tips; it does not predict your chances. Page markers in the preview are estimates, and the PDF is authoritative.
 - **Export and import** to Excel, CSV or JSON, optionally with application stages and CV scores. Private notes are never exported. **Buka JSON** reloads an export offline.
 - **De-duplication.** An ad's identity comes from its portal and ad ID, or else its URL without tracking parameters, or else title, company and location. Ads from different portals are merged only when all three match and their salaries do not conflict.
 
@@ -116,7 +117,7 @@ scraper.py            # Portal orchestration + terminal CLI
 vacancies.py          # SQLite archive, ad identity and deadlines
 workspace_data.py     # SQLite storage: history, favourites, applications, log, preferences
 cv_match.py           # CV parsing and matching
-resume.py             # CV model, PDF and DOCX export
+resume.py             # CV model, PDF and DOCX export (templates: web/src/lib/resume-spec.json)
 export.py             # xlsx/csv/json export
 job_schema.py         # Shared columns and labels
 job_rules.py          # Portal names and salary rules

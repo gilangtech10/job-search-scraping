@@ -1,4 +1,4 @@
-import type { Job, Resume } from "@/lib/types"
+import type { Job } from "@/lib/types"
 
 /** Data contoh fiktif untuk mode demo. Nama perusahaan dan lowongan tidak nyata. */
 
@@ -96,42 +96,6 @@ export function makeJobs(count = 84, seed = 7): Job[] {
     })
   }
   return jobs
-}
-
-export const SAMPLE_RESUME: Resume = {
-  lang: "id",
-  template: "ats",
-  name: "Rina Putri Lestari",
-  headline: "Data Analyst · SQL, Python, Power BI",
-  email: "rina.lestari@email.com",
-  phone: "0812-3456-7890",
-  location: "Bandung, Jawa Barat",
-  links: "linkedin.com/in/rinalestari\ngithub.com/rinalestari",
-  summary:
-    "Data analyst dengan pengalaman 3 tahun mengolah data penjualan dan operasional. Terbiasa membangun " +
-    "dashboard Power BI dan otomatisasi laporan dengan Python sehingga keputusan bisnis dapat diambil lebih cepat.",
-  experience: [
-    {
-      role: "Data Analyst", org: "PT Contoh Niaga Digital", place: "Jakarta (Hybrid)", start: "Mar 2023", end: "",
-      details:
-        "Membangun 12 dashboard Power BI untuk tim penjualan dan keuangan\n" +
-        "Mengotomatiskan laporan mingguan dengan Python, menghemat 6 jam kerja per minggu\n" +
-        "Menganalisis churn pelanggan dan menurunkan angka churn 8% dalam dua kuartal",
-    },
-    {
-      role: "Junior Data Analyst", org: "CV Contoh Retail", place: "Bandung", start: "Jan 2022", end: "Feb 2023",
-      details: "Menyusun query SQL untuk laporan stok harian 40 cabang\nMembersihkan dan memvalidasi data transaksi",
-    },
-  ],
-  education: [
-    { degree: "S1 Sistem Informasi", school: "Universitas Contoh", place: "Bandung", start: "2017", end: "2021", details: "IPK 3,62 / 4,00" },
-  ],
-  projects: [
-    { role: "Dashboard Harga Pangan", org: "Proyek pribadi", place: "", start: "2024", end: "2024", details: "Mengolah data harga dari 34 provinsi dan menyajikannya di Tableau Public" },
-  ],
-  skills: "SQL, Python, Power BI, Tableau, Excel, Statistik, Data Cleaning, Komunikasi",
-  certifications: "Google Data Analytics Professional Certificate (2023)\nMicrosoft PL-300 Power BI Data Analyst (2024)",
-  languages: "Indonesia — penutur asli\nInggris — profesional (TOEFL ITP 560)",
 }
 
 export const ROLE_SUGGESTIONS = [

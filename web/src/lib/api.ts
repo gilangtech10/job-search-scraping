@@ -1,5 +1,5 @@
 import type {
-  Dashboard, HistoryEntry, Job, LibraryRecord, LogEntry, Meta, Resume, Run, Score, SearchOptions,
+  Dashboard, HistoryEntry, Job, LibraryRecord, LogEntry, Meta, Resume, ResumeRecord, Run, Score, SearchOptions,
 } from "@/lib/types"
 import { local } from "@/lib/storage"
 
@@ -30,8 +30,10 @@ export interface Api {
   parseCv(file: File): Promise<string>
   score(cv: string, jobs: Job[]): Promise<Record<string, Score>>
   dashboard(query: { source: string; days: number }): Promise<Dashboard>
-  resume(): Promise<Resume | null>
-  saveResume(resume: Resume): Promise<void>
+  resumes(): Promise<ResumeRecord[]>
+  addResume(label: string, resume: Resume): Promise<ResumeRecord>
+  saveResume(record: ResumeRecord): Promise<void>
+  deleteResume(id: string): Promise<void>
   exportResume(resume: Resume, format: "pdf" | "docx"): Promise<void>
   resumeSuggestions(resume: Resume): Promise<string[]>
 }
@@ -135,8 +137,11 @@ export function httpApi(mode: Meta["mode"]): Api {
     parseCv: async (file) => (await upload<{ text: string }>("/cv/parse", file)).text,
     score: (cv, jobs) => request("/score", json({ cv, jobs })),
     dashboard: (q) => request(`/dashboard?source=${encodeURIComponent(q.source)}&days=${q.days}`),
-    resume: () => request("/resume"),
-    saveResume: (resume) => request("/resume", { method: "PUT", body: JSON.stringify(resume) }),
+    resumes: () => request("/resumes"),
+    addResume: (label, resume) => request("/resumes", json({ label, resume })),
+    saveResume: ({ id, label, resume }) =>
+      request(`/resumes/${id}`, { method: "PUT", body: JSON.stringify({ label, resume }) }),
+    deleteResume: (id) => request(`/resumes/${id}`, { method: "DELETE" }),
     exportResume: (resume, format) => download(`/resume/export?format=${format}`, resume, `CV.${format}`),
     resumeSuggestions: async (resume) => (await request<{ skills: string[] }>("/resume/suggestions", json(resume))).skills,
   }

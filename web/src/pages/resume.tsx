@@ -1,11 +1,12 @@
 import * as React from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowDownIcon, ArrowUpIcon, CheckIcon, CloudCheckIcon, DownloadIcon, EraserIcon, FileTextIcon, PlusIcon,
-  PrinterIcon, SparklesIcon, TrashIcon, WandSparklesIcon,
+  ArrowDownIcon, ArrowUpIcon, CheckIcon, CloudCheckIcon, CopyIcon, DownloadIcon, FilePlusIcon, FileTextIcon, FileUserIcon,
+  PencilIcon, PlusIcon, PrinterIcon, SparklesIcon, TrashIcon,
 } from "lucide-react"
 
 import { ResumePreview } from "@/components/resume-preview"
+import { Checklist, DesignToolbar, StartScreen, type SetResume } from "@/components/resume-tools"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -13,33 +14,41 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { SAMPLE_RESUME } from "@/lib/demo-data"
 import { useApi } from "@/lib/queries"
-import { blankEntry, blankResume, isEmpty, normalizeResume, resumeText, type EntryKind } from "@/lib/resume"
+import { DEFAULT_LABEL, blankEntry, blankResume, isEmpty, normalizeResume, resumeText, type EntryKind } from "@/lib/resume"
+import { validEmail, wordCount } from "@/lib/resume-check"
+import { SAMPLES } from "@/lib/resume-samples"
+import { local } from "@/lib/storage"
 import { useSession } from "@/lib/store"
-import type { Resume, ResumeEntry } from "@/lib/types"
-import { ResumeDraftContext, resumeQueryKey } from "@/lib/use-resume-draft"
+import type { Resume, ResumeEntry, ResumeRecord } from "@/lib/types"
+import { ResumeDraftContext, resumesQueryKey } from "@/lib/use-resume-draft"
+
+const ACTIVE_KEY = "lokerdesk-cv-aktif"
 
 const ENTRY_COPY: Record<EntryKind, { title: string; description: string; add: string; label: string; fields: [keyof ResumeEntry, string, string][] }> = {
   experience: {
     title: "Pengalaman kerja", description: "Urutkan dari yang terbaru. Tulis pencapaian, bukan sekadar tugas.", add: "Tambah pengalaman", label: "Pengalaman",
-    fields: [["role", "Posisi", "mis. Data Analyst"], ["org", "Perusahaan", "Nama perusahaan"]],
+    fields: [["role", "Posisi", "mis. Staf Administrasi"], ["org", "Perusahaan", "Nama perusahaan"]],
   },
   education: {
-    title: "Pendidikan", description: "Cantumkan pendidikan terakhir yang relevan.", add: "Tambah pendidikan", label: "Pendidikan",
-    fields: [["degree", "Gelar & jurusan", "mis. S1 Informatika"], ["school", "Institusi", "Kampus atau sekolah"]],
+    title: "Pendidikan", description: "Mulai dari pendidikan terakhir.", add: "Tambah pendidikan", label: "Pendidikan",
+    fields: [["degree", "Gelar & jurusan", "mis. S1 Manajemen"], ["school", "Institusi", "Kampus atau sekolah"]],
   },
   projects: {
-    title: "Proyek & organisasi", description: "Opsional, sangat membantu untuk fresh graduate.", add: "Tambah proyek", label: "Proyek",
-    fields: [["role", "Nama proyek / peran", "mis. Dashboard Harga Pangan"], ["org", "Organisasi / klien", "Opsional"]],
+    title: "Proyek & organisasi", description: "Opsional. Organisasi, kepanitiaan, dan relawan sangat membantu fresh graduate.", add: "Tambah proyek", label: "Proyek",
+    fields: [["role", "Nama proyek / peran", "mis. Ketua Panitia Seminar"], ["org", "Organisasi / klien", "Opsional"]],
   },
 }
 
@@ -120,19 +129,13 @@ function EntryEditor({ kind, entries, onChange }: { kind: EntryKind; entries: Re
 
 export default function ResumePage() {
   const api = useApi()
-  const setCv = useSession((s) => s.setCv)
+  const client = useQueryClient()
   const editor = React.useContext(ResumeDraftContext)
   if (!editor) throw new Error("Penyimpanan CV belum siap.")
-  const stored = useQuery({ queryKey: resumeQueryKey, queryFn: () => api.resume(), staleTime: Infinity })
-  const resume = editor.draft ?? (stored.isSuccess ? normalizeResume(stored.data) : null)
+  const stored = useQuery({ queryKey: resumesQueryKey, queryFn: () => api.resumes(), staleTime: Infinity })
+  const [activeId, setActiveId] = React.useState(() => local.get(ACTIVE_KEY))
 
-  const suggestions = useQuery({
-    queryKey: ["resume-suggestions", resume?.skills],
-    queryFn: () => api.resumeSuggestions(resume!),
-    enabled: Boolean(resume),
-  })
-
-  if (!resume) {
+  if (!stored.data) {
     if (stored.isError) {
       return (
         <div className="flex items-center gap-2 p-6">
@@ -144,17 +147,144 @@ export default function ResumePage() {
     return <div className="p-6"><Skeleton className="h-[70vh] rounded-xl" /></div>
   }
 
-  const set = (patch: Partial<Resume>) => editor.update(resume, patch)
-  const words = resume.summary.trim() ? resume.summary.trim().split(/\s+/).length : 0
-  const emailInvalid = Boolean(resume.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(resume.email.trim())
+  const { drafts, discard } = editor
+  const records = stored.data.map((r) => drafts[r.id] ?? r)
+  const active = records.find((r) => r.id === activeId) ?? records[0]
+
+  function select(id: string) {
+    local.set(ACTIVE_KEY, id)
+    setActiveId(id)
+  }
+
+  async function create(label: string, resume: Resume) {
+    try {
+      const record = await api.addResume(label, resume)
+      client.setQueryData<ResumeRecord[]>(resumesQueryKey, (list) => [...(list ?? []), record])
+      select(record.id)
+    } catch (error) {
+      toast.add({ title: "CV baru gagal dibuat", description: String((error as Error).message), type: "error" })
+    }
+  }
+
+  async function remove(id: string) {
+    try {
+      await api.deleteResume(id)
+      client.setQueryData<ResumeRecord[]>(resumesQueryKey, (list) => list?.filter((r) => r.id !== id))
+      discard(id)
+      toast.add({ title: "CV dihapus", type: "success" })
+    } catch (error) {
+      toast.add({ title: "CV gagal dihapus", description: String((error as Error).message), type: "error" })
+    }
+  }
+
+  if (!active) return <StartScreen onCreate={create} />
+  return <ResumeEditor key={active.id} record={active} records={records} onSelect={select} onCreate={create} onRemove={remove} />
+}
+
+type EditorProps = {
+  record: ResumeRecord
+  records: ResumeRecord[]
+  onSelect: (id: string) => void
+  onCreate: (label: string, resume: Resume) => void
+  onRemove: (id: string) => void
+}
+
+const labelOf = (record: ResumeRecord) => record.label.trim() || DEFAULT_LABEL
+
+/** Pilih, beri nama, salin, dan hapus CV. */
+function ResumePicker({ record, records, onSelect, onCreate, onRemove, onRename }: EditorProps & { onRename: (label: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select items={records.map((r) => ({ label: labelOf(r), value: r.id }))} value={record.id} onValueChange={(v) => v && onSelect(v)}>
+        <SelectTrigger className="w-64 max-w-full" aria-label="CV yang disunting"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {records.map((r) => <SelectItem key={r.id} value={r.id}>{labelOf(r)}</SelectItem>)}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <Popover>
+        <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label="Ubah nama CV" />}><PencilIcon /></PopoverTrigger>
+        <PopoverContent align="start">
+          <Field>
+            <FieldLabel htmlFor="cv-label">Nama CV</FieldLabel>
+            <Input id="cv-label" maxLength={60} value={record.label} onChange={(e) => onRename(e.target.value)} placeholder="mis. Lamaran admin" />
+            <FieldDescription>Hanya tampil di aplikasi, tidak ikut dicetak.</FieldDescription>
+          </Field>
+        </PopoverContent>
+      </Popover>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" />}>
+          <PlusIcon data-icon="inline-start" />
+          CV baru
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-64">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => onCreate(`Salinan ${labelOf(record)}`.slice(0, 60), record.resume)}><CopyIcon />Salin CV ini</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onCreate("CV baru", blankResume())}><FilePlusIcon />Lembar kosong</DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Mulai dari contoh</DropdownMenuLabel>
+            {SAMPLES.map((s) => (
+              <DropdownMenuItem key={s.key} onClick={() => onCreate(`Contoh ${s.label}`, s.resume)}><FileUserIcon />{s.label}</DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog>
+        <AlertDialogTrigger render={<Button variant="ghost" />}>
+          <TrashIcon data-icon="inline-start" />
+          Hapus
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus “{labelOf(record)}”?</AlertDialogTitle>
+            <AlertDialogDescription>Seluruh isi CV ini dihapus dan tidak bisa dikembalikan.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => onRemove(record.id)}>Hapus</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+function ResumeEditor(props: EditorProps) {
+  const { record } = props
+  const api = useApi()
+  const setCv = useSession((s) => s.setCv)
+  const editor = React.useContext(ResumeDraftContext)!
+  const [pages, setPages] = React.useState(1)
+  const resume = React.useMemo(() => normalizeResume(record.resume), [record.resume])
+  const pending = record.id in editor.drafts
+  const failed = editor.hasFailed(record.id)
+
+  const suggestions = useQuery({
+    queryKey: ["resume-suggestions", record.id, resume.skills],
+    queryFn: () => api.resumeSuggestions(resume),
+  })
+
+  const set: SetResume = (patch) => editor.update(record, { resume: patch })
+  const words = wordCount(resume.summary)
+  const emailInvalid = Boolean(resume.email.trim()) && !validEmail(resume.email)
+
+  function addSkill(skill: string) {
+    const current = resume.skills.trim().replace(/,$/, "")
+    // Baris terakhir yang berlabel ("Alat: …") tidak boleh ikut menampung keahlian umum.
+    const separator = /:\s/.test(current.split("\n").at(-1) ?? "") ? "\n" : ", "
+    set({ skills: current ? current + separator + skill : skill })
+  }
 
   async function exportAs(format: "pdf" | "docx") {
-    if (!resume!.name.trim()) {
+    if (!resume.name.trim()) {
       toast.add({ title: "Isi nama lengkap dahulu", type: "warning" })
       return
     }
     try {
-      await api.exportResume(resume!, format)
+      await api.exportResume(resume, format)
       toast.add({ title: `CV tersimpan sebagai ${format.toUpperCase()}`, type: "success" })
     } catch (error) {
       toast.add({ title: "Ekspor belum tersedia", description: String((error as Error).message), type: "info" })
@@ -162,11 +292,11 @@ export default function ResumePage() {
   }
 
   function useForMatch() {
-    if (isEmpty(resume!)) {
+    if (isEmpty(resume)) {
       toast.add({ title: "Isi CV terlebih dahulu", type: "warning" })
       return
     }
-    setCv(resumeText(resume!))
+    setCv(resumeText(resume))
     toast.add({ title: "CV dipakai untuk pencocokan", description: "Skor CV kini tampil di tabel lowongan.", type: "success" })
   }
 
@@ -178,33 +308,13 @@ export default function ResumePage() {
           <p className="text-sm text-muted-foreground">Susun CV ramah ATS dengan pratinjau langsung.</p>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <span role="status" className="inline-flex items-center gap-1">
-              {!editor.draft ? <CloudCheckIcon className="size-3.5" /> : null}
-              {editor.failed ? "CV gagal disimpan." : editor.draft ? "Menyimpan…" : "Tersimpan otomatis"}
+              {!pending ? <CloudCheckIcon className="size-3.5" /> : null}
+              {failed ? "CV gagal disimpan." : pending ? "Menyimpan…" : "Tersimpan otomatis"}
             </span>
-            {editor.failed ? <Button size="xs" variant="outline" onClick={editor.retry}>Coba lagi</Button> : null}
+            {failed ? <Button size="xs" variant="outline" onClick={editor.retry}>Coba lagi</Button> : null}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => set({ ...SAMPLE_RESUME, template: resume.template, lang: resume.lang })}>
-            <WandSparklesIcon data-icon="inline-start" />
-            Isi contoh
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger render={<Button variant="ghost" />}>
-              <EraserIcon data-icon="inline-start" />
-              Kosongkan
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Kosongkan seluruh isi CV?</AlertDialogTitle>
-                <AlertDialogDescription>Tindakan ini tidak bisa dibatalkan.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Batal</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => set({ ...blankResume(), template: resume.template, lang: resume.lang })}>Kosongkan</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
           <Button variant="outline" onClick={useForMatch}>
             <CheckIcon data-icon="inline-start" />
             Pakai untuk Cocokkan CV
@@ -220,8 +330,11 @@ export default function ResumePage() {
         </div>
       </div>
 
+      <ResumePicker {...props} onRename={(label) => editor.update(record, { label })} />
+
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
+          <Checklist resume={resume} pages={pages} />
           <Card>
             <CardHeader>
               <CardTitle>Data diri</CardTitle>
@@ -236,7 +349,7 @@ export default function ResumePage() {
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="cv-headline">Judul profesional</FieldLabel>
-                    <Input id="cv-headline" value={resume.headline} onChange={(e) => set({ headline: e.target.value })} placeholder="mis. Data Analyst · SQL, Python" />
+                    <Input id="cv-headline" value={resume.headline} onChange={(e) => set({ headline: e.target.value })} placeholder="mis. Staf Administrasi · Keuangan" />
                   </Field>
                   <Field data-invalid={emailInvalid || undefined}>
                     <FieldLabel htmlFor="cv-email">Email</FieldLabel>
@@ -268,7 +381,7 @@ export default function ResumePage() {
               <CardAction><Badge variant={words > 80 ? "warning" : "secondary"} className="tabular-nums">{words} kata</Badge></CardAction>
             </CardHeader>
             <CardContent>
-              <Textarea className="min-h-28" value={resume.summary} onChange={(e) => set({ summary: e.target.value })} placeholder="Contoh: Data analyst dengan 3 tahun pengalaman…" />
+              <Textarea aria-label="Ringkasan" className="min-h-28" value={resume.summary} onChange={(e) => set({ summary: e.target.value })} placeholder="Contoh: Staf administrasi dengan 3 tahun pengalaman mengelola dokumen dan laporan keuangan…" />
             </CardContent>
           </Card>
 
@@ -279,10 +392,10 @@ export default function ResumePage() {
           <Card>
             <CardHeader>
               <CardTitle>Keahlian</CardTitle>
-              <CardDescription>Pisahkan dengan koma. Gunakan istilah yang sama dengan lowongan.</CardDescription>
+              <CardDescription>Pisahkan dengan koma. Untuk mengelompokkan, tulis per baris, misalnya “Alat: Excel, Canva”.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <Textarea className="min-h-20" value={resume.skills} onChange={(e) => set({ skills: e.target.value })} placeholder="SQL, Python, Power BI, Komunikasi" />
+              <Textarea aria-label="Keahlian" className="min-h-20" value={resume.skills} onChange={(e) => set({ skills: e.target.value })} placeholder={"Alat: Microsoft Excel, Canva\nKeahlian: Komunikasi, Negosiasi"} />
               {suggestions.data?.length ? (
                 <div className="flex flex-col gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -294,7 +407,7 @@ export default function ResumePage() {
                       <Tooltip key={skill}>
                         <TooltipTrigger render={
                           <Button variant="outline" size="xs" className="rounded-full"
-                            onClick={() => set({ skills: resume.skills.trim() ? `${resume.skills.trim().replace(/,$/, "")}, ${skill}` : skill })} />
+                            onClick={() => addSkill(skill)} />
                         }>
                           <PlusIcon data-icon="inline-start" />
                           {skill}
@@ -310,18 +423,30 @@ export default function ResumePage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Sertifikasi & bahasa</CardTitle>
-              <CardDescription>Satu item per baris.</CardDescription>
+              <CardTitle>Informasi pendukung</CardTitle>
+              <CardDescription>Semuanya opsional. Satu item per baris.</CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup className="gap-4">
                 <Field>
-                  <FieldLabel htmlFor="cv-certs">Sertifikasi</FieldLabel>
-                  <Textarea id="cv-certs" className="min-h-20" value={resume.certifications} onChange={(e) => set({ certifications: e.target.value })} placeholder="mis. Google Data Analytics (2023)" />
+                  <FieldLabel htmlFor="cv-certs">Sertifikasi & pelatihan</FieldLabel>
+                  <Textarea id="cv-certs" className="min-h-20" value={resume.certifications} onChange={(e) => set({ certifications: e.target.value })} placeholder="mis. Brevet Pajak A & B (2023)" />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cv-awards">Penghargaan</FieldLabel>
+                  <Textarea id="cv-awards" className="min-h-16" value={resume.awards} onChange={(e) => set({ awards: e.target.value })} placeholder="mis. Karyawan Terbaik (2024)" />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="cv-langs">Bahasa</FieldLabel>
                   <Textarea id="cv-langs" className="min-h-16" value={resume.languages} onChange={(e) => set({ languages: e.target.value })} placeholder="mis. Inggris — profesional" />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cv-custom-title">Judul bagian tambahan</FieldLabel>
+                  <Input id="cv-custom-title" value={resume.customTitle} onChange={(e) => set({ customTitle: e.target.value })} placeholder="mis. Lisensi, Publikasi, atau Referensi" />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cv-custom">Isi bagian tambahan</FieldLabel>
+                  <Textarea id="cv-custom" className="min-h-16" value={resume.custom} onChange={(e) => set({ custom: e.target.value })} placeholder={"SIM A dan SIM C\nBersedia ditempatkan di luar kota"} />
                 </Field>
               </FieldGroup>
             </CardContent>
@@ -329,27 +454,9 @@ export default function ResumePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-20">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <ToggleGroup variant="outline" size="sm" value={[resume.template]} onValueChange={(v) => v[0] && set({ template: v[0] as Resume["template"] })}>
-              <ToggleGroupItem value="ats">ATS klasik</ToggleGroupItem>
-              <ToggleGroupItem value="modern">Modern</ToggleGroupItem>
-            </ToggleGroup>
-            <Select
-              items={[{ label: "Judul bagian: Indonesia", value: "id" }, { label: "Section titles: English", value: "en" }]}
-              value={resume.lang}
-              onValueChange={(v) => set({ lang: (v ?? "id") as Resume["lang"] })}
-            >
-              <SelectTrigger size="sm" className="w-52"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="id">Judul bagian: Indonesia</SelectItem>
-                  <SelectItem value="en">Section titles: English</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
+          <DesignToolbar resume={resume} set={set} />
           <div className="rounded-xl border bg-muted/50 p-4 md:p-6">
-            <ResumePreview resume={resume} />
+            <ResumePreview resume={resume} pages={pages} onPages={setPages} />
           </div>
         </div>
       </div>

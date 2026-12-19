@@ -127,9 +127,16 @@ export type ResumeEntry = {
   details: string
 }
 
+export type ResumeSection =
+  | "summary" | "experience" | "projects" | "education" | "skills" | "certifications" | "awards" | "languages" | "custom"
+
 export type Resume = {
   lang: "id" | "en"
-  template: "ats" | "modern"
+  template: "ats" | "modern" | "formal" | "compact"
+  /** Kosong berarti warna bawaan templat. */
+  accent: "" | "blue" | "navy" | "green" | "maroon" | "purple" | "black"
+  order: ResumeSection[]
+  hidden: ResumeSection[]
   name: string
   headline: string
   email: string
@@ -139,8 +146,14 @@ export type Resume = {
   summary: string
   skills: string
   certifications: string
+  awards: string
   languages: string
+  customTitle: string
+  custom: string
   experience: ResumeEntry[]
   education: ResumeEntry[]
   projects: ResumeEntry[]
 }
+
+/** Satu CV tersimpan. `label` hanya nama di aplikasi, tidak ikut tercetak. */
+export type ResumeRecord = { id: string; label: string; resume: Resume }

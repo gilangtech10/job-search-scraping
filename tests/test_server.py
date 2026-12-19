@@ -274,11 +274,21 @@ class CvDashboardResumeTests(ServerTestCase):
         self.assertEqual(self.client.get("/api/dashboard", params={"source": "glints"}).json()["totals"]["all"], 0)
 
     def test_resume_save_export_suggest(self):
-        self.assertIsNone(self.client.get("/api/resume").json())
+        self.assertEqual(self.client.get("/api/resumes").json(), [])
         cv = {"name": "Rina Lestari", "skills": "SQL", "lang": "id", "template": "ats",
               "experience": [{"role": "Analis", "org": "PT A", "place": "", "start": "2022", "end": "", "details": "Laporan"}]}
-        self.assertEqual(self.client.put("/api/resume", json=cv).status_code, 204)
-        self.assertEqual(self.client.get("/api/resume").json()["name"], "Rina Lestari")
+        first = self.client.post("/api/resumes", json={"label": "  Analis  ", "resume": cv})
+        self.assertEqual((first.status_code, first.json()["label"]), (201, "Analis"))
+        second = self.client.post("/api/resumes", json={"resume": {"name": "Budi"}}).json()
+        url = f"/api/resumes/{first.json()['id']}"
+        self.assertEqual(self.client.put(url, json={"label": "Admin", "resume": dict(cv, name="Rina L")}).status_code, 204)
+        self.assertEqual([(r["label"], r["resume"]["name"]) for r in self.client.get("/api/resumes").json()],
+                         [("Admin", "Rina L"), ("CV saya", "Budi")])
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual([r["id"] for r in self.client.get("/api/resumes").json()], [second["id"]])
+        self.assertEqual(self.client.put(url, json={"resume": cv}).status_code, 404)
+        with patch("workspace_data.MAX_RESUMES", 1):
+            self.assertEqual(self.client.post("/api/resumes", json={"resume": cv}).status_code, 409)
         docx = self.client.post("/api/resume/export", params={"format": "docx"}, json=cv)
         self.assertIn("CV-Rina-Lestari.docx", docx.headers["content-disposition"])
         self.assertIn("word/document.xml", ZipFile(io.BytesIO(docx.content)).namelist())
@@ -317,7 +327,7 @@ class SecurityTests(unittest.TestCase):
                                 allowed_hosts=["desk.test"], static_dir=None)
         client = TestClient(app, base_url="https://desk.test:8765")
         self.assertFalse(client.get("/api/health").json()["authenticated"])
-        self.assertEqual(client.get("/api/resume").status_code, 401)
+        self.assertEqual(client.get("/api/resumes").status_code, 401)
         self.assertEqual(client.post("/api/auth/login", json={"code": "salah"}).status_code, 401)
         response = client.post("/api/auth/login", json={"code": token},
                                headers={"Origin": "https://desk.test:8765"})
@@ -327,13 +337,13 @@ class SecurityTests(unittest.TestCase):
             self.assertIn(value, cookie)
         self.assertNotIn(token, cookie)
         self.assertTrue(client.get("/api/health").json()["authenticated"])
-        response = client.put("/api/resume", json={"name": "CV Dummy"})
-        self.assertEqual(response.status_code, 204)
+        response = client.post("/api/resumes", json={"resume": {"name": "CV Dummy"}})
+        self.assertEqual(response.status_code, 201)
         self.assertEqual(response.headers["cache-control"], "no-store")
 
         clock = time.monotonic
         with patch.object(server.time, "monotonic", side_effect=lambda: clock() + server.SESSION_TTL + 1):
-            self.assertEqual(client.get("/api/resume").status_code, 401)
+            self.assertEqual(client.get("/api/resumes").status_code, 401)
 
     def test_network_requires_https_and_configured_origin(self):
         store = Store()

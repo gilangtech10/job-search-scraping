@@ -128,7 +128,8 @@ export type ResumeEntry = {
 }
 
 export type ResumeSection =
-  | "summary" | "experience" | "projects" | "education" | "skills" | "certifications" | "awards" | "languages" | "custom"
+  | "summary" | "experience" | "projects" | "education" | "skills" | "certifications" | "publications"
+  | "awards" | "languages" | "custom"
 
 export type Resume = {
   lang: "id" | "en"
@@ -148,6 +149,7 @@ export type Resume = {
   summary: string
   skills: string
   certifications: string
+  publications: string
   awards: string
   languages: string
   customTitle: string

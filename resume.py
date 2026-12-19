@@ -20,9 +20,8 @@ ENTRY_LISTS = {
     "education": ("degree", "school", "place", "start", "end", "details"),
     "projects": ("role", "org", "place", "start", "end", "details"),
 }
-LINE_LISTS = ("certifications", "awards", "languages", "custom")
 TEXT_FIELDS = ("name", "headline", "email", "phone", "location", "links", "summary",
-               "skills", "certifications", "awards", "languages", "customTitle", "custom")
+               "skills", "certifications", "publications", "awards", "languages", "customTitle", "custom")
 INK, SOFT, RULE, WHITE = "#111827", "#4b5563", "#d1d5db", "#ffffff"
 MAX_PHOTO = 1_500_000  # karakter data URL; foto dari web sekitar 60 KB
 DEFAULT_LABEL = "CV saya"
@@ -111,6 +110,12 @@ def link_target(value):
     if re.fullmatch(r"(https?://)?([\w-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?", value, re.I):
         return value if re.match(r"https?://", value, re.I) else "https://" + value
     return ""
+
+
+def split_urls(value):
+    """Pecah teks menjadi [(potongan, alamat)]; alamat kosong untuk teks biasa. Dipakai untuk DOI di publikasi."""
+    parts = re.split(r"(https?://[^\s<>]*[^\s<>.,;:)\]])", value)
+    return [(part, part if index % 2 else "") for index, part in enumerate(parts) if part]
 
 
 def entry_parts(entry):
@@ -260,10 +265,13 @@ def _build_pdf(data, path, extra_pages):
         return ParagraphStyle(name, fontName=font, fontSize=size, textColor=HexColor(color),
                               leading=size * leading, allowWidows=0, allowOrphans=0, **extra)
 
+    # Titik pada huruf serif lebih lebar; inden kurang dari ini menggeser baris pertama saja.
+    hang = 12 if spec["font"] == "sans" else 13.5
+
     def pair(indent):
         """Gaya paragraf biasa dan poin dengan inden yang sama."""
         return (style(f"body{indent}", size, leftIndent=indent),
-                style(f"bullet{indent}", size, leftIndent=indent + 12, bulletIndent=indent + 2,
+                style(f"bullet{indent}", size, leftIndent=indent + hang, bulletIndent=indent + hang - 10 if hang == 12 else indent,
                       bulletFontName=regular, bulletFontSize=size))
     plain_styles, entry_styles = pair(0), pair(timeline)
     body = plain_styles[0]
@@ -276,9 +284,14 @@ def _build_pdf(data, path, extra_pages):
     def text(value):
         return xml_escape(str(value)).replace("\n", "<br/>")
 
-    def contact(value):
-        target = link_target(value)
+    def anchor(value, target):
         return f'<a href="{xml_escape(target, {chr(34): "&quot;"})}">{text(value)}</a>' if target else text(value)
+
+    def contact(value):
+        return anchor(value, link_target(value))
+
+    def linked(value):
+        return "".join(anchor(part, target) for part, target in split_urls(value))
 
     def photo():
         image = Image(io.BytesIO(photo_bytes), spec["photo"] * 0.75 * mm, spec["photo"] * mm)
@@ -338,8 +351,8 @@ def _build_pdf(data, path, extra_pages):
 
     def points(parts, styles=plain_styles):
         if len(parts) == 1:
-            return [Paragraph(text(parts[0]), styles[0])]
-        return [Paragraph(text(part), styles[1], bulletText="•") for part in parts]
+            return [Paragraph(linked(parts[0]), styles[0])]
+        return [Paragraph(linked(part), styles[1], bulletText="•") for part in parts]
 
     def entry_block(entry, first):
         head, sub = entry_parts(entry)
@@ -517,15 +530,17 @@ def save_docx(data, path):
     def para(style, *runs):
         return f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{"".join(runs)}</w:p>'
 
-    def contact(value, color=None):
-        target = link_target(value)
+    def anchor(value, target, color=None):
         if not target:
             return _run(value, color=color)
         links.append(target)
         return f'<w:hyperlink r:id="link{len(links)}">{_run(value, color=color)}</w:hyperlink>'
 
+    def contact(value, color=None):
+        return anchor(value, link_target(value), color)
+
     def points(parts, single="Normal", many="ListBullet"):
-        return [para(single if len(parts) == 1 else many, _run(part)) for part in parts]
+        return [para(single if len(parts) == 1 else many, *(anchor(*piece) for piece in split_urls(part))) for part in parts]
 
     def header():
         color = WHITE if band else None

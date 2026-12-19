@@ -32,7 +32,7 @@ export function blankResume(): Resume {
   return {
     lang: "id", template: "ats", accent: "", photo: "", order: [...SECTIONS], hidden: [],
     name: "", headline: "", email: "", phone: "", location: "", links: "",
-    summary: "", skills: "", certifications: "", awards: "", languages: "", customTitle: "", custom: "",
+    summary: "", skills: "", certifications: "", publications: "", awards: "", languages: "", customTitle: "", custom: "",
     experience: [blankEntry("experience")], education: [blankEntry("education")], projects: [],
   }
 }

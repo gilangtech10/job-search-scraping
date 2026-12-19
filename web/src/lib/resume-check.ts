@@ -1,10 +1,37 @@
-import { filled, lines, resumeText, skillGroups } from "@/lib/resume"
+import { filled, lines, resumeText, skillGroups, type EntryKind } from "@/lib/resume"
+import { SAMPLES } from "@/lib/resume-samples"
 import type { Resume } from "@/lib/types"
 
 export type Check = { id: string; ok: boolean; title: string; hint: string }
 
 export const validEmail = (value: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim())
 export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0)
+
+const KINDS: EntryKind[] = ["experience", "education", "projects"]
+const LISTS = ["certifications", "publications", "awards", "custom"] as const
+
+/** Isi yang khas contoh. Nilai umum seperti nama kota, gelar, atau sertifikat asli tidak ikut dihitung. */
+function traces(resume: Resume) {
+  const entries = KINDS.flatMap((kind) => filled(resume, kind))
+  return {
+    nama: [resume.name], email: [resume.email], "nomor telepon": [resume.phone], tautan: lines(resume.links), ringkasan: [resume.summary],
+    "perusahaan atau institusi": entries.map((e) => e.org || e.school || ""),
+    pencapaian: entries.flatMap((e) => lines(e.details)).filter((l) => l.length > 25),
+    "informasi pendukung": LISTS.flatMap((key) => lines(resume[key])).filter((l) => /contoh/i.test(l)),
+  }
+}
+
+const SAMPLE_VALUES = new Set(
+  SAMPLES.flatMap(({ resume }) => Object.entries(traces(resume)).flatMap(([name, values]) =>
+    values.filter((v) => v.trim() && (name !== "perusahaan atau institusi" || /contoh/i.test(v))).map((v) => `${name}:${v.trim()}`)))
+)
+
+/** Nama kolom yang masih berisi data dari contoh. */
+export function sampleLeftovers(resume: Resume): string[] {
+  return Object.entries(traces(resume))
+    .filter(([name, values]) => values.some((v) => SAMPLE_VALUES.has(`${name}:${v.trim()}`)))
+    .map(([name]) => name)
+}
 
 /** Daftar periksa berbasis aturan sederhana. Hasilnya saran penulisan, bukan penilaian peluang diterima. */
 export function checkResume(resume: Resume, pages: number): Check[] {
@@ -21,7 +48,13 @@ export function checkResume(resume: Resume, pages: number): Check[] {
   ].filter(Boolean)
   const sensitive = /\b(NIK|(no\.?|nomor) KTP|agama|golongan darah|status (pernikahan|perkawinan))\b/i.test(resumeText(resume))
 
+  const leftovers = sampleLeftovers(resume)
+
   return [
+    {
+      id: "sample", ok: !leftovers.length, title: "Tanpa isi contoh",
+      hint: `Ganti dengan data Anda: ${leftovers.join(", ")}.`,
+    },
     { id: "contact", ok: !missing.length, title: "Kontak lengkap", hint: `Lengkapi ${missing.join(", ")}.` },
     {
       id: "summary", ok: summary >= 20 && summary <= 80, title: "Ringkasan 20–80 kata",

@@ -95,6 +95,19 @@ class ResumeModelTests(unittest.TestCase):
         self.assertTrue(all(f"Pelatihan {i}." in text for i in range(120)))
         self.assertLess(text.index("Rina <Lestari>"), text.index("Pelatihan 0."))
 
+    def test_publications_keep_active_links(self):
+        self.assertEqual(resume.split_urls("Jurnal A. https://doi.org/10.1/x(2)a."),
+                         [("Jurnal A. ", ""), ("https://doi.org/10.1/x(2)a", "https://doi.org/10.1/x(2)a"), (".", "")])
+        data = dict(SAMPLE, publications="Lestari, R. (2024). Judul <A>. https://doi.org/10.1/a?b=1&c=2\nLestari, R. (2023). Judul B.")
+        self.assertIn("PUBLIKASI", resume.to_text(data))
+        with scratch_directory() as tmp:
+            resume.save_pdf(data, tmp / "cv.pdf")
+            resume.save_docx(data, tmp / "cv.docx")
+            self.assertIn(b"https://doi.org/10.1/a?b=1&c=2", (tmp / "cv.pdf").read_bytes())
+            self.assertIn("Judul <A>.", read_cv(tmp / "cv.docx"))
+            with ZipFile(tmp / "cv.docx") as docx:
+                self.assertIn("https://doi.org/10.1/a?b=1&amp;c=2", docx.read("word/_rels/document.xml.rels").decode())
+
     def test_order_hidden_and_custom_section(self):
         data = dict(SAMPLE, order=["education", "skills", "x"], hidden=["summary"], custom="SIM A", customTitle="Lisensi")
         keys = [(key, title) for key, title, _ in resume.sections(resume.normalize(data))]

@@ -2,7 +2,7 @@ import * as React from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowDownIcon, ArrowUpIcon, CheckIcon, CloudCheckIcon, CopyIcon, DownloadIcon, FilePlusIcon, FileTextIcon, FileUserIcon,
-  PencilIcon, PlusIcon, PrinterIcon, SparklesIcon, TrashIcon,
+  ChevronDownIcon, PencilIcon, PlusIcon, PrinterIcon, SparklesIcon, TrashIcon,
 } from "lucide-react"
 
 import { PhotoField } from "@/components/resume-photo"
@@ -29,7 +29,7 @@ import { toast } from "@/components/ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useApi } from "@/lib/queries"
 import { DEFAULT_LABEL, blankEntry, blankResume, isEmpty, normalizeResume, resumeText, type EntryKind } from "@/lib/resume"
-import { validEmail, wordCount } from "@/lib/resume-check"
+import { sampleLeftovers, validEmail, wordCount } from "@/lib/resume-check"
 import { SAMPLES } from "@/lib/resume-samples"
 import { local } from "@/lib/storage"
 import { useSession } from "@/lib/store"
@@ -253,6 +253,15 @@ function ResumePicker({ record, records, onSelect, onCreate, onRemove, onRename 
   )
 }
 
+function MenuText({ title, hint }: { title: string; hint: string }) {
+  return (
+    <span className="flex flex-col">
+      <span>{title}</span>
+      <span className="text-xs text-muted-foreground">{hint}</span>
+    </span>
+  )
+}
+
 function ResumeEditor(props: EditorProps) {
   const { record } = props
   const api = useApi()
@@ -279,16 +288,27 @@ function ResumeEditor(props: EditorProps) {
     set({ skills: current ? current + separator + skill : skill })
   }
 
-  async function exportAs(format: "pdf" | "docx") {
+  async function download(format: "pdf" | "docx" | "print") {
     if (!resume.name.trim()) {
       toast.add({ title: "Isi nama lengkap dahulu", type: "warning" })
       return
     }
+    const leftovers = sampleLeftovers(resume)
+    const warning = leftovers.length ? `Masih ada isi contoh: ${leftovers.join(", ")}. Ganti sebelum dikirim.` : ""
+    if (format === "print") {
+      if (warning) toast.add({ title: "Periksa dulu CV Anda", description: warning, type: "warning" })
+      // Beri waktu menu menutup sebelum dialog cetak menahan halaman.
+      window.setTimeout(() => window.print(), 200)
+      return
+    }
     try {
       await api.exportResume(resume, format)
-      toast.add({ title: `CV tersimpan sebagai ${format.toUpperCase()}`, type: "success" })
+      toast.add({
+        title: "CV diunduh", description: warning || "Berkasnya ada di folder unduhan peramban.",
+        type: warning ? "warning" : "success",
+      })
     } catch (error) {
-      toast.add({ title: "Ekspor belum tersedia", description: String((error as Error).message), type: "info" })
+      toast.add({ title: "CV gagal diunduh", description: String((error as Error).message), type: "error" })
     }
   }
 
@@ -320,14 +340,30 @@ function ResumeEditor(props: EditorProps) {
             <CheckIcon data-icon="inline-start" />
             Pakai untuk Cocokkan CV
           </Button>
-          <Button variant="outline" onClick={() => exportAs("docx")}>
-            <FileTextIcon data-icon="inline-start" />
-            DOCX
-          </Button>
-          <Button onClick={() => (api.mode === "demo" ? window.print() : exportAs("pdf"))}>
-            {api.mode === "demo" ? <PrinterIcon data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
-            {api.mode === "demo" ? "Cetak / PDF" : "Ekspor PDF"}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button />}>
+              <DownloadIcon data-icon="inline-start" />
+              Unduh CV
+              <ChevronDownIcon data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              {api.mode === "demo" ? (
+                <DropdownMenuItem onClick={() => download("print")}>
+                  <PrinterIcon />
+                  <MenuText title="Cetak atau simpan PDF" hint="Pilih “Simpan sebagai PDF” di dialog cetak" />
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => download("pdf")}>
+                  <DownloadIcon />
+                  <MenuText title="PDF" hint="Untuk dikirim ke perusahaan" />
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem disabled={api.mode === "demo"} onClick={() => download("docx")}>
+                <FileTextIcon />
+                <MenuText title="Word (DOCX)" hint={api.mode === "demo" ? "Tersedia di aplikasi lengkap" : "Untuk disunting lagi"} />
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -433,6 +469,11 @@ function ResumeEditor(props: EditorProps) {
                 <Field>
                   <FieldLabel htmlFor="cv-certs">Sertifikasi & pelatihan</FieldLabel>
                   <Textarea id="cv-certs" className="min-h-20" value={resume.certifications} onChange={(e) => set({ certifications: e.target.value })} placeholder="mis. Brevet Pajak A & B (2023)" />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cv-publications">Publikasi</FieldLabel>
+                  <Textarea id="cv-publications" className="min-h-16" value={resume.publications} onChange={(e) => set({ publications: e.target.value })} placeholder="Nama, A. (2024). Judul artikel. Nama Jurnal, 12(2), 45–58. https://doi.org/…" />
+                  <FieldDescription>Jurnal, prosiding, atau buku. Tulis satu sitasi per baris, mulai dari yang terbaru.</FieldDescription>
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="cv-awards">Penghargaan</FieldLabel>

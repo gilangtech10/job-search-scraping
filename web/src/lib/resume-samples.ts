@@ -14,7 +14,7 @@ export const SAMPLES: { key: string; label: string; hint: string; resume: Resume
     key: "fresh", label: "Fresh graduate", hint: "Pendidikan, magang, dan organisasi",
     resume: sample({
       template: "modern",
-      order: ["summary", "education", "experience", "projects", "skills", "certifications", "awards", "languages", "custom"],
+      order: ["summary", "education", "experience", "projects", "skills", "certifications", "publications", "awards", "languages", "custom"],
       name: "Dimas Arya Pratama", headline: "Lulusan Manajemen · Pemasaran",
       email: "dimas.pratama@email.com", location: "Semarang, Jawa Tengah", links: "linkedin.com/in/dimascontoh",
       summary:
@@ -42,7 +42,7 @@ export const SAMPLES: { key: string; label: string; hint: string; resume: Resume
   {
     key: "smk", label: "Lulusan SMA/SMK", hint: "Praktik kerja, keterampilan, dan kesiapan kerja",
     resume: sample({
-      order: ["summary", "education", "experience", "skills", "certifications", "projects", "awards", "languages", "custom"],
+      order: ["summary", "education", "experience", "skills", "certifications", "projects", "publications", "awards", "languages", "custom"],
       name: "Andi Saputra", headline: "Operator Produksi", email: "andi.saputra@email.com", location: "Bekasi, Jawa Barat",
       summary:
         "Lulusan SMK Teknik Pemesinan dengan pengalaman praktik kerja 6 bulan di lini produksi. Terbiasa bekerja sesuai " +
@@ -111,7 +111,7 @@ export const SAMPLES: { key: string; label: string; hint: string; resume: Resume
     key: "nurse", label: "Tenaga kesehatan", hint: "STR, asuhan pasien, dan pelatihan",
     resume: sample({
       template: "formal", accent: "green",
-      order: ["summary", "experience", "education", "certifications", "skills", "projects", "awards", "languages", "custom"],
+      order: ["summary", "experience", "education", "certifications", "skills", "projects", "publications", "awards", "languages", "custom"],
       name: "Maria Kristina", headline: "Perawat", email: "maria.kristina@email.com", location: "Makassar, Sulawesi Selatan",
       summary:
         "Perawat dengan pengalaman 3 tahun di ruang rawat inap dan gawat darurat. Terbiasa melakukan asuhan keperawatan, " +
@@ -129,6 +129,36 @@ export const SAMPLES: { key: string; label: string; hint: string; resume: Resume
       skills: "Asuhan Keperawatan, Triase, Pemasangan Infus, Perawatan Luka, Rekam Medis Elektronik, Komunikasi Pasien",
       certifications: "Surat Tanda Registrasi (STR) aktif\nBasic Trauma Cardiac Life Support (2024)",
       languages: "Indonesia — penutur asli\nInggris — dasar",
+    }),
+  },
+  {
+    key: "academic", label: "Akademisi & peneliti", hint: "Publikasi, penelitian, dan pengajaran",
+    resume: sample({
+      template: "formal",
+      order: ["summary", "education", "experience", "publications", "projects", "awards", "skills", "certifications", "languages", "custom"],
+      name: "Bagas Wicaksono", headline: "Dosen & Peneliti Ilmu Lingkungan",
+      email: "bagas.wicaksono@email.com", location: "Yogyakarta", links: "orcid.org/0000-0000-0000-0000",
+      summary:
+        "Dosen dan peneliti dengan pengalaman 4 tahun di bidang kualitas air. Menulis di jurnal nasional dan internasional, " +
+        "membimbing tugas akhir, serta mengelola penelitian bersama pemerintah daerah.",
+      education: [
+        school("S2 Ilmu Lingkungan", "Universitas Contoh", "Yogyakarta", "2019", "2021", "Tesis: Pemetaan kualitas air sungai perkotaan"),
+        school("S1 Biologi", "Universitas Contoh", "Yogyakarta", "2015", "2019", "IPK 3,70 / 4,00"),
+      ],
+      experience: [
+        job("Dosen", "Universitas Contoh", "Yogyakarta", "Agu 2022", "",
+          "Mengampu 4 mata kuliah dengan total 160 mahasiswa per semester",
+          "Membimbing 18 tugas akhir hingga lulus"),
+      ],
+      projects: [
+        job("Ketua Peneliti", "Hibah Penelitian Contoh", "", "2023", "2024",
+          "Memimpin 5 peneliti memantau kualitas air di 12 titik sungai"),
+      ],
+      publications:
+        "Wicaksono, B., & Contoh, A. (2024). Kualitas air sungai perkotaan. Jurnal Contoh Lingkungan, 12(2), 45–58. https://doi.org/10.0000/contoh.2024\n" +
+        "Wicaksono, B. (2023). Pemantauan air berbasis warga. Prosiding Seminar Contoh, 101–110.",
+      skills: "Alat: SPSS, R, QGIS, Mendeley\nKeahlian: Metodologi Penelitian, Penulisan Ilmiah, Analisis Statistik",
+      languages: "Indonesia — penutur asli\nInggris — profesional",
     }),
   },
   {

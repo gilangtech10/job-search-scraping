@@ -1,16 +1,16 @@
 {
-  "sections": ["summary", "experience", "projects", "education", "skills", "certifications", "awards", "languages", "custom"],
+  "sections": ["summary", "experience", "projects", "education", "skills", "certifications", "publications", "awards", "languages", "custom"],
   "headings": {
     "id": {
       "summary": "Ringkasan", "experience": "Pengalaman Kerja", "projects": "Proyek & Organisasi",
       "education": "Pendidikan", "skills": "Keahlian", "certifications": "Sertifikasi & Pelatihan",
-      "awards": "Penghargaan", "languages": "Bahasa", "custom": "Informasi Tambahan", "present": "Sekarang",
+      "publications": "Publikasi", "awards": "Penghargaan", "languages": "Bahasa", "custom": "Informasi Tambahan", "present": "Sekarang",
       "contact": "Kontak"
     },
     "en": {
       "summary": "Summary", "experience": "Work Experience", "projects": "Projects & Organizations",
       "education": "Education", "skills": "Skills", "certifications": "Certifications & Training",
-      "awards": "Awards", "languages": "Languages", "custom": "Additional Information", "present": "Present",
+      "publications": "Publications", "awards": "Awards", "languages": "Languages", "custom": "Additional Information", "present": "Present",
       "contact": "Contact"
     }
   },
